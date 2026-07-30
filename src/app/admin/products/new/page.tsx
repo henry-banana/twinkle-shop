@@ -7,7 +7,7 @@ import {
   getCurrentUserByToken,
   requireAdmin,
 } from "@/server/auth/current-user";
-import { ProductRepository } from "@/server/products/repository";
+import { ProductCategoryService } from "@/server/products/category-service";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export default async function NewProductPage() {
   } catch {
     redirect("/login?returnTo=/admin/products/new");
   }
-  const categories = await new ProductRepository(db).listPublicCategories();
+  const categories = await new ProductCategoryService(db).list(user);
   return (
     <main className="page-shell space-y-7 py-12">
       <h1 className="font-serif text-4xl font-bold">Thêm sản phẩm</h1>

@@ -10,7 +10,9 @@ npm run db:migrate
 npm run db:seed
 ```
 
-Both commands are designed to be repeatable.
+Both commands are designed to be repeatable. PGlite is initialized with its bundled
+`pg_trgm` extension so the same chatbot candidate query and trigram indexes run locally,
+in tests, and on Neon.
 
 ## Neon
 

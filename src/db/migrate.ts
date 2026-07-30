@@ -1,4 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { neon } from "@neondatabase/serverless";
 import { drizzle as neonDrizzle } from "drizzle-orm/neon-http";
 import { migrate as migrateNeon } from "drizzle-orm/neon-http/migrator";
@@ -22,7 +23,9 @@ async function run() {
   }
 
   mkdirSync(".pglite", { recursive: true });
-  const client = new PGlite(".pglite/twinkle-heart");
+  const client = new PGlite(".pglite/twinkle-heart", {
+    extensions: { pg_trgm },
+  });
   try {
     const db = pgliteDrizzle({ client, schema });
     await migratePglite(db, { migrationsFolder: "drizzle" });

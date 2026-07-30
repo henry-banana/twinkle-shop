@@ -11,6 +11,7 @@ export const analyticsEvents = pgTable(
   "analytics_events",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    eventId: uuid("event_id").unique(),
     eventName: varchar("event_name", { length: 60 }).notNull(),
     sessionId: uuid("session_id"),
     userId: uuid("user_id").references(() => users.id),

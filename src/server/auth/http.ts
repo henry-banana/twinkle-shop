@@ -1,5 +1,7 @@
 import type { AuthDatabase } from "./user-repository";
+import type { PgliteAppDatabase } from "@/db/client";
 import { apiFailure, apiSuccess } from "@/lib/contracts/api";
+import { recordAnalyticsEvent } from "@/server/analytics/writer";
 
 import {
   expiredSessionCookie,
@@ -44,11 +46,15 @@ export function errorResponse(error: unknown): Response {
 
 export async function handleRegisterRequest(
   request: Request,
-  db: AuthDatabase,
+  db: PgliteAppDatabase,
   secureCookie: boolean,
 ): Promise<Response> {
   try {
     const result = await new AuthService(db).register(await readJson(request));
+    await recordAnalyticsEvent(db, {
+      eventName: "registration_completed",
+      userId: result.user.id,
+    });
     return json(
       apiSuccess({ user: result.user }),
       201,
@@ -61,11 +67,15 @@ export async function handleRegisterRequest(
 
 export async function handleLoginRequest(
   request: Request,
-  db: AuthDatabase,
+  db: PgliteAppDatabase,
   secureCookie: boolean,
 ): Promise<Response> {
   try {
     const result = await new AuthService(db).login(await readJson(request));
+    await recordAnalyticsEvent(db, {
+      eventName: "login_completed",
+      userId: result.user.id,
+    });
     return json(
       apiSuccess({ user: result.user }),
       200,

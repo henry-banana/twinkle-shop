@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { createTestDatabase, type PgliteAppDatabase } from "@/db/client";
 import {
+  imageAssets,
+  orderPaymentProofRevisions,
   productCategories,
   products,
   productVariants,
@@ -80,5 +83,102 @@ describe("OrderService", () => {
     await expect(
       new OrderService(db).create(user, input),
     ).rejects.toMatchObject({ code: "ITEMS_UNAVAILABLE", status: 409 });
+  });
+  it("enforces the status transition graph and records valid changes", async () => {
+    const [admin] = await db
+      .insert(users)
+      .values({
+        name: "Admin",
+        email: "admin@example.com",
+        passwordHash: "x",
+        role: "ADMIN",
+      })
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        createdAt: users.createdAt,
+      });
+    const service = new OrderService(db);
+    const { order } = await service.create(user, input);
+
+    await expect(
+      service.updateStatus(admin, order.id, "SHIPPING"),
+    ).rejects.toMatchObject({ code: "INVALID_STATUS_TRANSITION", status: 409 });
+    const confirmed = await service.updateStatus(
+      admin,
+      order.id,
+      "CONFIRMED",
+      "Đã gọi khách",
+    );
+    expect(confirmed.status).toBe("CONFIRMED");
+    await expect(
+      service.updateStatus(admin, order.id, "COMPLETED"),
+    ).rejects.toMatchObject({ code: "INVALID_STATUS_TRANSITION", status: 409 });
+  });
+  it("preserves proof revisions when a customer replaces a rejected proof", async () => {
+    const [admin] = await db
+      .insert(users)
+      .values({
+        name: "Admin",
+        email: "proof-admin@example.com",
+        passwordHash: "x",
+        role: "ADMIN",
+      })
+      .returning({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        createdAt: users.createdAt,
+      });
+    const createProof = async (name: string) => {
+      const [asset] = await db
+        .insert(imageAssets)
+        .values({
+          kind: "PAYMENT_PROOF",
+          provider: "local",
+          storageKey: `proofs/${name}`,
+          storedName: name,
+          originalName: name,
+          mimeType: "image/png",
+          sizeBytes: 100,
+          createdBy: user.id,
+        })
+        .returning();
+      return asset;
+    };
+    const original = await createProof("original.png");
+    const service = new OrderService(db);
+    const { order } = await service.create(user, {
+      ...input,
+      paymentMethod: "BANK_TRANSFER",
+      paymentProofAssetId: original.id,
+    });
+    await service.reviewPaymentProof(admin, order.id, false, "Ảnh mờ");
+    const replacement = await createProof("replacement.png");
+
+    const updated = await service.replacePaymentProof(user, order.code, {
+      paymentProofAssetId: replacement.id,
+    });
+    const revisions = await db
+      .select()
+      .from(orderPaymentProofRevisions)
+      .where(eq(orderPaymentProofRevisions.orderId, order.id));
+
+    expect(updated.paymentProofStatus).toBe("UPLOADED");
+    expect(updated.paymentProofAssetId).toBe(replacement.id);
+    expect(revisions).toHaveLength(2);
+    expect(
+      revisions.find((revision) => revision.assetId === original.id),
+    ).toMatchObject({
+      status: "REJECTED",
+      note: "Ảnh mờ",
+    });
+    expect(
+      revisions.find((revision) => revision.assetId === original.id)
+        ?.supersededAt,
+    ).toBeInstanceOf(Date);
   });
 });

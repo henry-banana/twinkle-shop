@@ -27,7 +27,7 @@ export function CheckoutForm({
   settings: Settings;
 }) {
   const router = useRouter();
-  const { state, hydrated, clear } = useCart();
+  const { state, hydrated, clear, remove } = useCart();
   const [delivery, setDelivery] = useState<
     "PICKUP" | "INNER_CITY" | "OUTER_CITY"
   >("PICKUP");
@@ -98,8 +98,12 @@ export function CheckoutForm({
         }),
       });
       const body = await response.json();
-      if (!response.ok)
+      if (!response.ok) {
+        if (body.error?.code === "ITEMS_UNAVAILABLE")
+          for (const identity of body.error?.fieldErrors?.itemIdentities ?? [])
+            if (typeof identity === "string") remove(identity);
         throw new Error(body.error?.message ?? "Không thể tạo đơn hàng.");
+      }
       clear();
       router.push(`/orders/${body.data.order.code}/success`);
     } catch (caught) {

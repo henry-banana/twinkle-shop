@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { formatVnd } from "@/components/storefront/format";
+import { ProductActions } from "./product-actions";
 
 type Row = Awaited<
   ReturnType<
@@ -30,12 +30,7 @@ export function ProductTable({ rows }: { rows: Row[] }) {
               <td className="p-4">{formatVnd(product.basePrice)}</td>
               <td className="p-4">{product.isActive ? "Đang bán" : "Đã ẩn"}</td>
               <td className="p-4">
-                <Link
-                  className="font-semibold text-[var(--pink-dark)]"
-                  href={`/admin/products/${product.id}`}
-                >
-                  Chỉnh sửa
-                </Link>
+                <ProductActions id={product.id} name={product.name} />
               </td>
             </tr>
           ))}

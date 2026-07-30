@@ -5,6 +5,7 @@ import { sanitizeMetadata } from "./sanitize";
 export async function recordAnalyticsEvent(
   db: PgliteAppDatabase,
   input: {
+    eventId?: string | null;
     eventName: unknown;
     sessionId?: string | null;
     userId?: string | null;
@@ -20,6 +21,7 @@ export async function recordAnalyticsEvent(
     const [event] = await db
       .insert(analyticsEvents)
       .values({
+        eventId: input.eventId || null,
         eventName,
         sessionId: input.sessionId || null,
         userId: input.userId || null,

@@ -15,6 +15,7 @@ export function trackEvent(
       headers: { "content-type": "application/json" },
       keepalive: true,
       body: JSON.stringify({
+        eventId: crypto.randomUUID(),
         eventName,
         sessionId,
         path: location.pathname,

@@ -101,6 +101,7 @@ export const productImages = pgTable(
     imageAssetId: uuid("image_asset_id")
       .notNull()
       .references(() => imageAssets.id),
+    altText: varchar("alt_text", { length: 255 }),
     isPrimary: boolean("is_primary").default(false).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
   },

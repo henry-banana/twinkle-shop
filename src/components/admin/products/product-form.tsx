@@ -3,6 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { ProductCategory, ProductVariant } from "@/db/schema";
+import { ProductImageManager } from "./product-image-manager";
+
+type VariantDraft = Pick<
+  ProductVariant,
+  "name" | "priceOverride" | "isActive"
+> & { key: string; id?: string };
 
 type EditableProduct = {
   id: string;
@@ -16,6 +22,13 @@ type EditableProduct = {
   availabilityStatus: "AVAILABLE" | "MADE_TO_ORDER" | "OUT_OF_STOCK";
   maxQuantityPerOrder: number;
   variants: ProductVariant[];
+  images: Array<{
+    id: string;
+    imageAssetId: string;
+    altText: string | null;
+    isPrimary: boolean;
+    sortOrder: number;
+  }>;
 };
 
 export function ProductForm({
@@ -28,16 +41,21 @@ export function ProductForm({
   const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [variants, setVariants] = useState<VariantDraft[]>(
+    () =>
+      product?.variants.map(({ id, name, priceOverride, isActive }) => ({
+        key: id,
+        id,
+        name,
+        priceOverride,
+        isActive,
+      })) ?? [],
+  );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setError("");
     const data = new FormData(event.currentTarget);
-    const variants = String(data.get("variants") ?? "")
-      .split("\n")
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .map((name) => ({ name, priceOverride: null, isActive: true }));
     const payload = {
       name: data.get("name"),
       slug: data.get("slug"),
@@ -48,7 +66,12 @@ export function ProductForm({
       availabilityStatus: data.get("availabilityStatus"),
       isActive: data.get("isActive") === "on",
       isBestSeller: data.get("isBestSeller") === "on",
-      variants,
+      variants: variants.map((variant) => ({
+        id: variant.id,
+        name: variant.name.trim(),
+        priceOverride: variant.priceOverride,
+        isActive: variant.isActive,
+      })),
     };
     try {
       const response = await fetch(
@@ -62,11 +85,23 @@ export function ProductForm({
       const body = await response.json();
       if (!response.ok)
         throw new Error(body.error?.message ?? "Không thể lưu sản phẩm.");
-      const image = data.get("image");
-      if (image instanceof File && image.size > 0) {
+      const images = data
+        .getAll("images")
+        .filter(
+          (image): image is File => image instanceof File && image.size > 0,
+        );
+      for (const [index, image] of images.entries()) {
         const upload = new FormData();
         upload.set("file", image);
         upload.set("productId", body.data.product.id);
+        upload.set("sortOrder", String((product?.images.length ?? 0) + index));
+        upload.set("altText", `${payload.name} - ảnh ${index + 1}`);
+        upload.set(
+          "isPrimary",
+          String(
+            index === 0 && (!product || data.get("replacePrimary") === "on"),
+          ),
+        );
         const uploadResponse = await fetch("/api/admin/uploads/product-image", {
           method: "POST",
           body: upload,
@@ -75,7 +110,7 @@ export function ProductForm({
           const uploadBody = await uploadResponse.json();
           throw new Error(
             uploadBody.error?.message ??
-              "Sản phẩm đã lưu nhưng ảnh tải lên thất bại.",
+              "Sản phẩm đã lưu nhưng có ảnh tải lên thất bại.",
           );
         }
       }
@@ -179,26 +214,122 @@ export function ProductForm({
           />
         </label>
       </div>
+      <fieldset className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <legend className="form-label">Phiên bản</legend>
+          <button
+            className="button-secondary rounded-full"
+            type="button"
+            onClick={() =>
+              setVariants((current) => [
+                ...current,
+                {
+                  key: crypto.randomUUID(),
+                  name: "",
+                  priceOverride: null,
+                  isActive: true,
+                },
+              ])
+            }
+          >
+            Thêm phiên bản
+          </button>
+        </div>
+        {variants.length === 0 && (
+          <p className="text-sm text-stone-600">Sản phẩm không có phiên bản.</p>
+        )}
+        {variants.map((variant, index) => (
+          <div
+            className="grid gap-3 rounded-2xl bg-pink-50 p-4 md:grid-cols-[1fr_12rem_auto_auto]"
+            key={variant.key}
+          >
+            <input
+              aria-label={`Tên phiên bản ${index + 1}`}
+              className="form-input"
+              placeholder="Tên phiên bản"
+              required
+              value={variant.name}
+              onChange={(event) =>
+                setVariants((current) =>
+                  current.map((item) =>
+                    item.key === variant.key
+                      ? { ...item, name: event.target.value }
+                      : item,
+                  ),
+                )
+              }
+            />
+            <input
+              aria-label={`Giá riêng phiên bản ${index + 1}`}
+              className="form-input"
+              min={0}
+              placeholder="Giá riêng"
+              type="number"
+              value={variant.priceOverride ?? ""}
+              onChange={(event) =>
+                setVariants((current) =>
+                  current.map((item) =>
+                    item.key === variant.key
+                      ? {
+                          ...item,
+                          priceOverride: event.target.value
+                            ? Number(event.target.value)
+                            : null,
+                        }
+                      : item,
+                  ),
+                )
+              }
+            />
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={variant.isActive}
+                onChange={(event) =>
+                  setVariants((current) =>
+                    current.map((item) =>
+                      item.key === variant.key
+                        ? { ...item, isActive: event.target.checked }
+                        : item,
+                    ),
+                  )
+                }
+              />
+              Đang dùng
+            </label>
+            <button
+              className="text-sm font-bold text-red-700"
+              type="button"
+              onClick={() =>
+                setVariants((current) =>
+                  current.filter((item) => item.key !== variant.key),
+                )
+              }
+            >
+              Bỏ
+            </button>
+          </div>
+        ))}
+      </fieldset>
       <label>
-        <span className="form-label">Phiên bản (mỗi dòng một tên)</span>
-        <textarea
-          className="form-input min-h-28"
-          name="variants"
-          defaultValue={
-            product?.variants.map((variant) => variant.name).join("\n") ??
-            "Mặc định"
-          }
-        />
-      </label>
-      <label>
-        <span className="form-label">Ảnh chính (JPG/PNG/WebP)</span>
+        <span className="form-label">Ảnh sản phẩm (JPG/PNG/WebP)</span>
         <input
           className="form-input"
-          name="image"
+          name="images"
           type="file"
+          multiple
           accept="image/jpeg,image/png,image/webp"
         />
       </label>
+      {product && (
+        <label className="flex items-center gap-2 text-sm">
+          <input name="replacePrimary" type="checkbox" />
+          Dùng ảnh đầu tiên vừa chọn làm ảnh chính
+        </label>
+      )}
+      {product && (
+        <ProductImageManager productId={product.id} images={product.images} />
+      )}
       <div className="flex gap-5">
         <label>
           <input

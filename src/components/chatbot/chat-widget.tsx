@@ -1,29 +1,73 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { trackEvent } from "@/features/analytics/client";
 type Message = { id: string; from: "user" | "bot"; text: string };
+const messagesKey = "twinkle-heart:chatbot-messages";
+const sessionKey = "twinkle-heart:chatbot-session";
+
+function readSessionId() {
+  if (typeof window === "undefined") return crypto.randomUUID();
+  const current = sessionStorage.getItem(sessionKey);
+  if (current) return current;
+  const created = crypto.randomUUID();
+  sessionStorage.setItem(sessionKey, created);
+  return created;
+}
+
+function readMessages(): Message[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const value = JSON.parse(sessionStorage.getItem(messagesKey) ?? "[]");
+    return Array.isArray(value)
+      ? value.filter(
+          (item): item is Message =>
+            typeof item?.id === "string" &&
+            (item?.from === "user" || item?.from === "bot") &&
+            typeof item?.text === "string",
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(readMessages);
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
-  const [sessionId] = useState(() => crypto.randomUUID());
+  const [failedQuestion, setFailedQuestion] = useState<string>();
+  const [sessionId] = useState(readSessionId);
+
+  useEffect(() => {
+    sessionStorage.setItem(messagesKey, JSON.stringify(messages.slice(-50)));
+  }, [messages]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const text = question.trim();
     if (!text || sending) return;
+    await send(text);
+  }
+
+  async function send(text: string, appendUser = true) {
     trackEvent("chatbot_question_submitted");
-    setMessages((value) => [
-      ...value,
-      { id: crypto.randomUUID(), from: "user", text },
-    ]);
+    setFailedQuestion(undefined);
+    if (appendUser)
+      setMessages((value) => [
+        ...value,
+        { id: crypto.randomUUID(), from: "user", text },
+      ]);
     setQuestion("");
     setSending(true);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8_000);
     try {
       const response = await fetch("/api/chatbot/query", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ question: text, sessionId }),
+        signal: controller.signal,
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message);
@@ -32,7 +76,7 @@ export function ChatWidget() {
         { id: crypto.randomUUID(), from: "bot", text: body.data.answer },
       ]);
     } catch {
-      setQuestion(text);
+      setFailedQuestion(text);
       setMessages((value) => [
         ...value,
         {
@@ -42,6 +86,7 @@ export function ChatWidget() {
         },
       ]);
     } finally {
+      window.clearTimeout(timeout);
       setSending(false);
     }
   }
@@ -73,6 +118,15 @@ export function ChatWidget() {
               </p>
             ))}
             {sending && <p aria-label="Trợ lý đang trả lời">Đang trả lời…</p>}
+            {failedQuestion && !sending && (
+              <button
+                type="button"
+                className="text-sm font-bold text-[var(--pink-dark)] underline"
+                onClick={() => void send(failedQuestion, false)}
+              >
+                Thử gửi lại
+              </button>
+            )}
           </div>
           <form
             onSubmit={submit}

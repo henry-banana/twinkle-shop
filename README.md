@@ -20,9 +20,9 @@ Mở `http://localhost:3000`. Muốn có tài khoản admin local, điền `ADMI
 
 - Đăng ký/đăng nhập bằng session cookie HttpOnly và mật khẩu bcrypt.
 - Catalog thật từ DB, biến thể, giỏ hàng persistent và checkout server-trusted.
-- COD/chuyển khoản kèm ảnh xác nhận; đơn hàng có idempotency và snapshot giá.
-- Quản trị sản phẩm, đơn hàng, cấu hình, chatbot knowledge và analytics.
-- Chatbot deterministic từ nội dung được duyệt, không dùng LLM.
+- COD/chuyển khoản kèm ảnh xác nhận, duyệt/thay ảnh và lịch sử revision; đơn hàng có idempotency, snapshot giá và transition graph.
+- Quản trị category, variant, gallery ảnh, sản phẩm, đơn hàng có tìm/lọc/phân trang, cấu hình, chatbot knowledge và analytics.
+- Chatbot deterministic dùng `pg_trgm` + scoring từ nội dung được duyệt, có import preview/confirm, không dùng LLM.
 - Local/Google Drive storage adapter; PGlite/Neon database adapter.
 
 ## Quality gate
@@ -34,6 +34,7 @@ npm run typecheck
 npm test
 npm run build
 npm run test:e2e
+npm audit --omit=dev
 ```
 
 Tài liệu cấu hình chi tiết nằm trong `docs/setup/`.

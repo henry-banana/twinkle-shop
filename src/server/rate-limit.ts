@@ -20,6 +20,9 @@ export function enforceRateLimit(
   windowMs: number,
 ) {
   const now = Date.now();
+  if (buckets.size > 5_000)
+    for (const [bucketKey, bucket] of buckets)
+      if (bucket.resetAt <= now) buckets.delete(bucketKey);
   const current = buckets.get(key);
   if (!current || current.resetAt <= now) {
     buckets.set(key, { count: 1, resetAt: now + windowMs });

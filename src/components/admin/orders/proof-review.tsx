@@ -14,18 +14,19 @@ export function ProofReview({
 }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState("");
   async function review(proofAccepted: boolean) {
     setSaving(true);
     await fetch(`/api/admin/orders/${orderId}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ proofAccepted }),
+      body: JSON.stringify({ proofAccepted, note }),
     });
     setSaving(false);
     router.refresh();
   }
   return (
-    <div className="mt-2 flex flex-wrap gap-2 text-xs">
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
       <a
         className="font-bold underline"
         href={`/api/assets/${assetId}`}
@@ -35,6 +36,14 @@ export function ProofReview({
         Xem ảnh
       </a>
       <span>{status}</span>
+      <input
+        aria-label="Ghi chú duyệt ảnh"
+        className="form-input min-w-48"
+        maxLength={500}
+        placeholder="Ghi chú duyệt ảnh"
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+      />
       <button disabled={saving} onClick={() => review(true)}>
         Chấp nhận
       </button>

@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, extname, join, normalize } from "node:path";
 import { google } from "googleapis";
 import { eq } from "drizzle-orm";
@@ -14,8 +14,14 @@ import { SettingsService } from "@/server/settings/service";
 
 type StoredFile = { key: string; provider: "local" | "google-drive" };
 interface StorageAdapter {
-  save(key: string, bytes: Uint8Array, mimeType: string): Promise<StoredFile>;
+  save(
+    key: string,
+    bytes: Uint8Array,
+    mimeType: string,
+    isPublic: boolean,
+  ): Promise<StoredFile>;
   read(key: string): Promise<Uint8Array>;
+  remove(key: string): Promise<void>;
 }
 
 class LocalStorageAdapter implements StorageAdapter {
@@ -35,6 +41,13 @@ class LocalStorageAdapter implements StorageAdapter {
   async read(key: string) {
     return new Uint8Array(await readFile(this.path(key)));
   }
+  async remove(key: string) {
+    try {
+      await unlink(this.path(key));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
 }
 
 class GoogleDriveStorageAdapter implements StorageAdapter {
@@ -50,7 +63,12 @@ class GoogleDriveStorageAdapter implements StorageAdapter {
     auth.setCredentials({ refresh_token: env.GOOGLE_REFRESH_TOKEN });
     this.drive = google.drive({ version: "v3", auth });
   }
-  async save(key: string, bytes: Uint8Array, mimeType: string) {
+  async save(
+    key: string,
+    bytes: Uint8Array,
+    mimeType: string,
+    isPublic: boolean,
+  ) {
     const response = await this.drive.files.create({
       requestBody: { name: key.split("/").at(-1), parents: [this.folderId] },
       media: { mimeType, body: Readable.from(Buffer.from(bytes)) },
@@ -58,6 +76,19 @@ class GoogleDriveStorageAdapter implements StorageAdapter {
     });
     if (!response.data.id)
       throw new Error("Google Drive did not return a file id");
+    if (isPublic) {
+      try {
+        await this.drive.permissions.create({
+          fileId: response.data.id,
+          requestBody: { type: "anyone", role: "reader" },
+        });
+      } catch (error) {
+        await this.drive.files
+          .delete({ fileId: response.data.id })
+          .catch(() => undefined);
+        throw error;
+      }
+    }
     return { key: response.data.id, provider: "google-drive" as const };
   }
   async read(key: string) {
@@ -66,6 +97,9 @@ class GoogleDriveStorageAdapter implements StorageAdapter {
       { responseType: "arraybuffer" },
     );
     return new Uint8Array(response.data as ArrayBuffer);
+  }
+  async remove(key: string) {
+    await this.drive.files.delete({ fileId: key });
   }
 }
 
@@ -111,22 +145,55 @@ export class StorageService {
       logicalKey,
       new Uint8Array(await file.arrayBuffer()),
       file.type,
+      kind === "PRODUCT_IMAGE",
     );
+    try {
+      const [asset] = await this.db
+        .insert(imageAssets)
+        .values({
+          kind,
+          provider: stored.provider,
+          storageKey: stored.key,
+          storedName: logicalKey.split("/").at(-1)!,
+          originalName: file.name.slice(0, 255),
+          mimeType: file.type,
+          sizeBytes: file.size,
+          isPublic: kind === "PRODUCT_IMAGE",
+          createdBy: user.id,
+        })
+        .returning();
+      return asset;
+    } catch (error) {
+      await adapter.remove(stored.key).catch((cleanupError: unknown) => {
+        console.warn(
+          "Storage cleanup failed",
+          cleanupError instanceof Error ? cleanupError.message : "unknown",
+        );
+      });
+      throw error;
+    }
+  }
+
+  async removeOrphan(actor: PublicUser | undefined, id: string) {
+    requireAdmin(actor);
     const [asset] = await this.db
-      .insert(imageAssets)
-      .values({
-        kind,
-        provider: stored.provider,
-        storageKey: stored.key,
-        storedName: logicalKey.split("/").at(-1)!,
-        originalName: file.name.slice(0, 255),
-        mimeType: file.type,
-        sizeBytes: file.size,
-        isPublic: kind === "PRODUCT_IMAGE",
-        createdBy: user.id,
-      })
-      .returning();
-    return asset;
+      .select()
+      .from(imageAssets)
+      .where(eq(imageAssets.id, id))
+      .limit(1);
+    if (!asset) return;
+    const env = parseServerEnv(process.env);
+    const adapter: StorageAdapter =
+      asset.provider === "google-drive"
+        ? new GoogleDriveStorageAdapter(
+            asset.kind === "PAYMENT_PROOF"
+              ? env.GOOGLE_PAYMENT_PROOF_FOLDER_ID!
+              : env.GOOGLE_PRODUCT_IMAGE_FOLDER_ID!,
+            env,
+          )
+        : new LocalStorageAdapter(env.LOCAL_STORAGE_PATH);
+    await adapter.remove(asset.storageKey);
+    await this.db.delete(imageAssets).where(eq(imageAssets.id, id));
   }
   async read(actor: PublicUser | undefined, id: string) {
     const [asset] = await this.db

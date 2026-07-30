@@ -96,6 +96,34 @@ export const orderStatusHistory = pgTable(
   (table) => [index("order_status_history_order_idx").on(table.orderId)],
 );
 
+export const orderPaymentProofRevisions = pgTable(
+  "order_payment_proof_revisions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => imageAssets.id),
+    status: paymentProofStatus("status").default("UPLOADED").notNull(),
+    note: text("note"),
+    uploadedByUserId: uuid("uploaded_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    reviewedByUserId: uuid("reviewed_by_user_id").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    supersededAt: timestamp("superseded_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("order_proof_revisions_asset_idx").on(table.assetId),
+    index("order_proof_revisions_order_idx").on(table.orderId, table.createdAt),
+  ],
+);
+
 export const orderItems = pgTable(
   "order_items",
   {

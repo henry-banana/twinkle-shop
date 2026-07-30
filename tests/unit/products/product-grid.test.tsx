@@ -16,6 +16,7 @@ const product: PublicProduct = {
   legacyImageUrl: null,
   category: { id: "c1", name: "Phụ kiện", slug: "phu-kien" },
   variants: [],
+  images: [],
 };
 
 describe("ProductGrid", () => {

@@ -3,12 +3,14 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDatabase } from "@/db/client";
 import { ProductTable } from "@/components/admin/products/product-table";
+import { CategoryManager } from "@/components/admin/products/category-manager";
 import { SESSION_COOKIE_NAME } from "@/server/auth/cookies";
 import {
   getCurrentUserByToken,
   requireAdmin,
 } from "@/server/auth/current-user";
 import { ProductRepository } from "@/server/products/repository";
+import { ProductCategoryService } from "@/server/products/category-service";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,10 @@ export default async function AdminProductsPage() {
   } catch {
     redirect("/login?returnTo=/admin/products");
   }
-  const rows = await new ProductRepository(db).listAdminProducts();
+  const [rows, categories] = await Promise.all([
+    new ProductRepository(db).listAdminProducts(),
+    new ProductCategoryService(db).list(user),
+  ]);
   return (
     <main className="page-shell space-y-8 py-12">
       <div className="flex items-center justify-between">
@@ -38,6 +43,7 @@ export default async function AdminProductsPage() {
           Thêm sản phẩm
         </Link>
       </div>
+      <CategoryManager categories={categories} />
       <ProductTable rows={rows} />
     </main>
   );

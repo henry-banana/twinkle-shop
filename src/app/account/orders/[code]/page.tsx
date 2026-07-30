@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { formatVnd } from "@/components/storefront/format";
+import { ProofReplacementForm } from "@/components/orders/proof-replacement-form";
 import { getDatabase } from "@/db/client";
 import { SESSION_COOKIE_NAME } from "@/server/auth/cookies";
 import { getCurrentUserByToken } from "@/server/auth/current-user";
@@ -32,6 +33,9 @@ export default async function MyOrderPage({
         <p>
           Thanh toán: {order.paymentMethod} · {order.paymentProofStatus}
         </p>
+        {order.paymentProofStatus === "REJECTED" && (
+          <ProofReplacementForm code={order.code} />
+        )}
         <div className="mt-5 space-y-2 border-t border-pink-100 pt-5">
           {order.items.map((item) => (
             <p key={item.id} className="flex justify-between">

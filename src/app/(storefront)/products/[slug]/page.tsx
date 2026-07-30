@@ -21,7 +21,7 @@ export default async function ProductPage({
   return (
     <main className="page-shell grid gap-10 py-12 md:grid-cols-2">
       <ProductViewTracker productId={product.id} />
-      <ProductGallery name={product.name} imageUrl={product.legacyImageUrl} />
+      <ProductGallery name={product.name} images={product.images} />
       <div className="space-y-6 py-4">
         <p className="eyebrow">{product.category.name}</p>
         <h1 className="font-serif text-4xl font-bold">{product.name}</h1>

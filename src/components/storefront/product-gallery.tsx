@@ -5,31 +5,58 @@ import { useState } from "react";
 
 export function ProductGallery({
   name,
-  imageUrl,
+  images,
 }: {
   name: string;
-  imageUrl: string | null;
+  images: Array<{ id: string; url: string; altText: string | null }>;
 }) {
+  const [selectedId, setSelectedId] = useState(images[0]?.id);
   const [failed, setFailed] = useState(false);
+  const selected = images.find((image) => image.id === selectedId) ?? images[0];
   return (
-    <div className="relative aspect-square overflow-hidden rounded-[2.5rem] border border-pink-100 bg-pink-50">
-      {imageUrl && !failed ? (
-        <Image
-          src={imageUrl}
-          alt={name}
-          fill
-          priority
-          unoptimized
-          className="object-cover"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <div
-          role="img"
-          aria-label={`Chưa có ảnh cho ${name}`}
-          className="flex h-full items-center justify-center text-7xl"
-        >
-          🧶
+    <div className="space-y-3">
+      <div className="relative aspect-square overflow-hidden rounded-[2.5rem] border border-pink-100 bg-pink-50">
+        {selected && !failed ? (
+          <Image
+            src={selected.url}
+            alt={selected.altText || name}
+            fill
+            priority
+            unoptimized
+            className="object-cover"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <div
+            role="img"
+            aria-label={`Chưa có ảnh cho ${name}`}
+            className="flex h-full items-center justify-center text-7xl"
+          >
+            🧶
+          </div>
+        )}
+      </div>
+      {images.length > 1 && (
+        <div className="grid grid-cols-5 gap-2" aria-label="Ảnh sản phẩm">
+          {images.map((image) => (
+            <button
+              className={`relative aspect-square overflow-hidden rounded-xl border-2 ${image.id === selected?.id ? "border-[var(--pink-dark)]" : "border-transparent"}`}
+              key={image.id}
+              type="button"
+              onClick={() => {
+                setSelectedId(image.id);
+                setFailed(false);
+              }}
+            >
+              <Image
+                src={image.url}
+                alt={image.altText || `${name} - ảnh phụ`}
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            </button>
+          ))}
         </div>
       )}
     </div>

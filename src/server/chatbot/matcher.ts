@@ -20,7 +20,7 @@ export class ChatbotMatcher {
     const normalized = normalizeQuestion(input.question);
     const [settings, candidates] = await Promise.all([
       new SettingsService(this.db).getChatbotSettings(),
-      repository.listActiveCandidates(),
+      repository.listActiveCandidates(normalized.unaccented),
     ]);
     const ranked = candidates
       .map((entry) => ({ entry, ...scoreKnowledge(input.question, entry) }))

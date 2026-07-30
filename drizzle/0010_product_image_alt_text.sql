@@ -1,0 +1,1 @@
+ALTER TABLE "product_images" ADD COLUMN "alt_text" varchar(255);

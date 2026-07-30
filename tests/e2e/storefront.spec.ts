@@ -44,4 +44,10 @@ test("chatbot returns approved shipping guidance", async ({ page }) => {
   await page.getByLabel("Câu hỏi").fill("phí ship bao nhiêu");
   await page.getByRole("button", { name: "Gửi" }).click();
   await expect(page.getByText(/phí nội thành và ngoại thành/i)).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Mở trợ lý" }).click();
+  await expect(
+    page.getByText("phí ship bao nhiêu", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/phí nội thành và ngoại thành/i)).toBeVisible();
 });

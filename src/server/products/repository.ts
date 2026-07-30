@@ -22,6 +22,13 @@ export type PublicProduct = {
   legacyImageUrl: string | null;
   category: { id: string; name: string; slug: string };
   variants: ProductVariant[];
+  images: Array<{
+    id: string;
+    url: string;
+    altText: string | null;
+    isPrimary: boolean;
+    sortOrder: number;
+  }>;
 };
 
 export class ProductRepository {
@@ -121,7 +128,8 @@ export class ProductRepository {
         productCategories,
         eq(products.categoryId, productCategories.id),
       )
-      .orderBy(asc(products.name));
+      .orderBy(asc(products.name))
+      .limit(100);
   }
 
   async findProductForWrite(id: string) {
@@ -136,44 +144,80 @@ export class ProductRepository {
   async getAdminProduct(id: string) {
     const product = await this.findProductForWrite(id);
     if (!product) return undefined;
-    const variants = await this.db
-      .select()
-      .from(productVariants)
-      .where(eq(productVariants.productId, id))
-      .orderBy(asc(productVariants.sortOrder));
-    return { ...product, variants };
+    const [variants, images] = await Promise.all([
+      this.db
+        .select()
+        .from(productVariants)
+        .where(eq(productVariants.productId, id))
+        .orderBy(asc(productVariants.sortOrder)),
+      this.db
+        .select({
+          id: productImages.id,
+          imageAssetId: productImages.imageAssetId,
+          altText: productImages.altText,
+          isPrimary: productImages.isPrimary,
+          sortOrder: productImages.sortOrder,
+        })
+        .from(productImages)
+        .where(eq(productImages.productId, id))
+        .orderBy(asc(productImages.sortOrder)),
+    ]);
+    return { ...product, variants, images };
   }
 
-  private async withActiveVariants<T extends Omit<PublicProduct, "variants">>(
-    product: T,
-  ): Promise<PublicProduct> {
-    const variants = await this.db
-      .select()
-      .from(productVariants)
-      .where(
-        and(
-          eq(productVariants.productId, product.id),
-          eq(productVariants.isActive, true),
-        ),
-      )
-      .orderBy(asc(productVariants.sortOrder), asc(productVariants.name));
-    const [image] = await this.db
-      .select({ id: imageAssets.id })
-      .from(productImages)
-      .innerJoin(imageAssets, eq(productImages.imageAssetId, imageAssets.id))
-      .where(
-        and(
-          eq(productImages.productId, product.id),
-          eq(productImages.isPrimary, true),
-        ),
-      )
-      .limit(1);
+  private async withActiveVariants<
+    T extends Omit<PublicProduct, "variants" | "images">,
+  >(product: T): Promise<PublicProduct> {
+    const [variants, imageRows] = await Promise.all([
+      this.db
+        .select()
+        .from(productVariants)
+        .where(
+          and(
+            eq(productVariants.productId, product.id),
+            eq(productVariants.isActive, true),
+          ),
+        )
+        .orderBy(asc(productVariants.sortOrder), asc(productVariants.name)),
+      this.db
+        .select({
+          id: productImages.id,
+          assetId: imageAssets.id,
+          altText: productImages.altText,
+          isPrimary: productImages.isPrimary,
+          sortOrder: productImages.sortOrder,
+        })
+        .from(productImages)
+        .innerJoin(imageAssets, eq(productImages.imageAssetId, imageAssets.id))
+        .where(eq(productImages.productId, product.id))
+        .orderBy(asc(productImages.sortOrder)),
+    ]);
+    const images = imageRows
+      .map((image) => ({
+        id: image.id,
+        url: `/api/assets/${image.assetId}`,
+        altText: image.altText,
+        isPrimary: image.isPrimary,
+        sortOrder: image.sortOrder,
+      }))
+      .sort(
+        (left, right) =>
+          Number(right.isPrimary) - Number(left.isPrimary) ||
+          left.sortOrder - right.sortOrder,
+      );
+    if (images.length === 0 && product.legacyImageUrl)
+      images.push({
+        id: `legacy-${product.id}`,
+        url: product.legacyImageUrl,
+        altText: product.name,
+        isPrimary: true,
+        sortOrder: 0,
+      });
     return {
       ...product,
-      legacyImageUrl: image
-        ? `/api/assets/${image.id}`
-        : product.legacyImageUrl,
+      legacyImageUrl: images[0]?.url ?? product.legacyImageUrl,
       variants,
+      images,
     };
   }
 }

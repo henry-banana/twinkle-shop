@@ -8,6 +8,7 @@ import {
   requireAdmin,
 } from "@/server/auth/current-user";
 import { ProductRepository } from "@/server/products/repository";
+import { ProductCategoryService } from "@/server/products/category-service";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export default async function EditProductPage({
   }
   const repository = new ProductRepository(db);
   const [categories, product] = await Promise.all([
-    repository.listPublicCategories(),
+    new ProductCategoryService(db).list(user),
     repository.getAdminProduct((await params).id),
   ]);
   if (!product) notFound();

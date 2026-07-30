@@ -1,5 +1,12 @@
 import { getDatabase } from "@/db/client";
+import { errorResponse } from "@/server/auth/http";
+import { enforceRateLimit, requestIdentity } from "@/server/rate-limit";
 import { handleUpload } from "@/server/storage/http";
 export async function POST(request: Request) {
-  return handleUpload(request, await getDatabase(), "PRODUCT_IMAGE");
+  try {
+    enforceRateLimit(`product-upload:${requestIdentity(request)}`, 50, 600_000);
+    return handleUpload(request, await getDatabase(), "PRODUCT_IMAGE");
+  } catch (error) {
+    return errorResponse(error);
+  }
 }
