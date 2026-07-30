@@ -1,5 +1,7 @@
 # Environment setup
 
+Hướng dẫn tiếng Việt theo từng biến để chạy local: [`huong-dan-env-local.md`](./huong-dan-env-local.md).
+
 Twinkle Heart uses PGlite and local file storage by default on a developer machine.
 Production uses Neon PostgreSQL and Google Drive. Production configuration never falls
 back to local adapters.

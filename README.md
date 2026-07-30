@@ -38,3 +38,5 @@ npm audit --omit=dev
 ```
 
 Tài liệu cấu hình chi tiết nằm trong `docs/setup/`.
+Xem hướng dẫn tiếng Việt theo từng biến môi trường tại
+[`docs/setup/huong-dan-env-local.md`](docs/setup/huong-dan-env-local.md).
