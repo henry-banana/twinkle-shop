@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
 import { createTestDatabase, type PgliteAppDatabase } from "@/db/client";
 import { seedChatbot } from "@/db/seed/chatbot";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/db/schema";
 import { ChatbotMatcher } from "@/server/chatbot/matcher";
 import { ChatbotRepository } from "@/server/chatbot/repository";
+import { normalizeQuestion } from "@/server/chatbot/normalize";
 import { vi } from "vitest";
 describe("ChatbotMatcher", () => {
   let db: PgliteAppDatabase;
@@ -37,6 +39,124 @@ describe("ChatbotMatcher", () => {
     });
     expect(result.result).toBe("MATCHED");
     expect(result.answer).toMatch(/chào mừng.*Twinkle Heart/i);
+  });
+  it("seeds at least one thousand unique customer phrasings idempotently", async () => {
+    const before = await db.select().from(chatbotKnowledge);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await seedChatbot(db);
+    const rows = await db.select().from(chatbotKnowledge);
+    const phrasings = rows.flatMap((entry) => [
+      entry.canonicalQuestion,
+      ...entry.alternatives,
+    ]);
+    const normalized = phrasings.map(
+      (phrasing) => normalizeQuestion(phrasing).unaccented,
+    );
+
+    expect(rows.length).toBeGreaterThanOrEqual(35);
+    expect(phrasings.length).toBeGreaterThanOrEqual(1_000);
+    expect(new Set(normalized).size).toBe(normalized.length);
+    expect(
+      rows.map(({ id, intentKey, updatedAt }) => ({
+        id,
+        intentKey,
+        updatedAt: updatedAt.toISOString(),
+      })),
+    ).toEqual(
+      before.map(({ id, intentKey, updatedAt }) => ({
+        id,
+        intentKey,
+        updatedAt: updatedAt.toISOString(),
+      })),
+    );
+    expect(
+      normalized.filter((value) =>
+        /shop oi shop|minh muon biet minh muon|cho minh hoi minh|(chu|nhe) vay a/.test(
+          value,
+        ),
+      ),
+    ).toEqual([]);
+  });
+  it("deactivates superseded legacy seed intents", async () => {
+    await db.insert(chatbotKnowledge).values([
+      {
+        intentKey: "payment",
+        canonicalQuestion: "Legacy payment",
+        normalizedQuestion: "legacy payment",
+        answer: "Legacy",
+        category: "legacy",
+      },
+      {
+        intentKey: "made-to-order",
+        canonicalQuestion: "Legacy custom",
+        normalizedQuestion: "legacy custom",
+        answer: "Legacy",
+        category: "legacy",
+      },
+      {
+        intentKey: "pickup",
+        canonicalQuestion: "Legacy pickup",
+        normalizedQuestion: "legacy pickup",
+        answer: "Legacy",
+        category: "legacy",
+      },
+    ]);
+
+    await seedChatbot(db);
+    const legacy = (await db.select().from(chatbotKnowledge)).filter((entry) =>
+      ["payment", "made-to-order", "pickup"].includes(entry.intentKey),
+    );
+    expect(legacy).toHaveLength(3);
+    expect(legacy.every((entry) => !entry.isActive)).toBe(true);
+  });
+  it("rolls back legacy deactivation and partial inserts when seeding fails", async () => {
+    await db.delete(chatbotQueries);
+    await db.delete(chatbotKnowledge);
+    await db.insert(chatbotKnowledge).values({
+      intentKey: "payment",
+      canonicalQuestion: "Legacy payment",
+      normalizedQuestion: "legacy payment",
+      answer: "Legacy",
+      category: "legacy",
+    });
+    await db.execute(
+      sql`alter table chatbot_knowledge add constraint reject_shipping_time check (intent_key <> 'shipping-time')`,
+    );
+
+    await expect(seedChatbot(db)).rejects.toThrow();
+    const rows = await db.select().from(chatbotKnowledge);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ intentKey: "payment", isActive: true });
+  });
+  it("matches a natural COD question through a meaningful keyword phrase", async () => {
+    const result = await new ChatbotMatcher(db).query({
+      question: "bên shop có thu tiền lúc giao tới nhà không",
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result.result).toBe("MATCHED");
+    expect(result.answer).toMatch(/COD|nhận hàng/i);
+  });
+  it.each([
+    [
+      "bên mình ship về tỉnh xa được chứ",
+      /nội thành.*ngoại thành|ngoại thành.*tỉnh/i,
+    ],
+    ["mình cần đổi số điện thoại của đơn mới", /mã đơn.*nội dung cần đổi/i],
+    ["đồ này vệ sinh sao để khỏi xù", /vệ sinh nhẹ.*phơi ngang/i],
+    ["mình muốn làm chiếc nơ lớn hơn", /kích thước.*từng mẫu/i],
+    ["mua làm quà có kèm thiệp chứ", /gói quà.*lời nhắn/i],
+    ["đơn quá hẹn mà mình vẫn chưa nhận được", /quá lịch dự kiến.*mã đơn/i],
+    ["màu trên màn hình có lệch ngoài đời không", /màu có thể chênh nhẹ/i],
+    ["mình đặt nhầm và không muốn mua nữa", /khả năng hủy.*bắt đầu làm/i],
+  ])("matches varied wording: %s", async (question, answerPattern) => {
+    const result = await new ChatbotMatcher(db).query({
+      question,
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result.result).toBe("MATCHED");
+    expect(result.answer).toMatch(answerPattern);
   });
   it("returns the configured fallback", async () => {
     const result = await new ChatbotMatcher(db).query({

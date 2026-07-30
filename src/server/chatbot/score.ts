@@ -89,11 +89,20 @@ export function scoreKnowledge(
       entry.keywords.map((value) => [tokenSequence(value).join(" "), value]),
     ).values(),
   ];
-  const keyword = uniqueKeywords.length
-    ? uniqueKeywords.filter((value) =>
-        containsSequence(questionTokens, tokenSequence(value)),
-      ).length / uniqueKeywords.length
-    : 0;
+  const matchedKeywords = uniqueKeywords.filter((value) =>
+    containsSequence(questionTokens, tokenSequence(value)),
+  );
+  const keyword = matchedKeywords.length ? 1 : 0;
+  const strongestKeywordLength = Math.max(
+    0,
+    ...matchedKeywords.map((value) => tokenSequence(value).length),
+  );
+  const keywordEvidence =
+    strongestKeywordLength >= 2
+      ? 0.58
+      : strongestKeywordLength === 1 && questionTokens.length === 1
+        ? 0.55
+        : 0;
   const configuredPhrases = [entry.canonicalQuestion, ...entry.alternatives];
   const strictExact = configuredPhrases.some(
     (value) => normalizeQuestion(value).unaccented === question,
@@ -106,10 +115,9 @@ export function scoreKnowledge(
       ? 0.05
       : 0;
   const priority = Math.min(Math.max(entry.priority, 0), 100) / 2000;
-  const score = Math.min(
-    1,
-    canonical * 0.45 + alternative * 0.25 + keyword * 0.2 + exact + priority,
-  );
+  const weightedScore =
+    canonical * 0.45 + alternative * 0.25 + keyword * 0.2 + exact + priority;
+  const score = Math.min(1, Math.max(weightedScore, keywordEvidence));
   return {
     score,
     components: { canonical, alternative, keyword, exact, priority },

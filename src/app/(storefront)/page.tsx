@@ -3,6 +3,7 @@ import { getDatabase } from "@/db/client";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { ProductRepository } from "@/server/products/repository";
 import { SettingsService } from "@/server/settings/service";
+import { HashScrollRestorer } from "@/components/storefront/hash-scroll-restorer";
 
 export const dynamic = "force-dynamic";
 
@@ -134,6 +135,7 @@ export default async function HomePage() {
           </a>
         </div>
       </section>
+      <HashScrollRestorer />
     </main>
   );
 }

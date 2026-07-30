@@ -40,4 +40,35 @@ describe("chatbot matching", () => {
     expect(partial.components.keyword).toBe(0);
     expect(exact.components.keyword).toBe(1);
   });
+  it("accepts a meaningful keyword phrase but rejects a generic token", () => {
+    const meaningful = scoreKnowledge(
+      "bên shop có thu tiền lúc giao tới nhà không",
+      {
+        canonicalQuestion: "unrelated",
+        alternatives: [],
+        keywords: ["thu tiền lúc giao"],
+        priority: 0,
+      },
+    );
+    const generic = scoreKnowledge("mình thích món hàng này", {
+      canonicalQuestion: "unrelated",
+      alternatives: [],
+      keywords: ["hàng"],
+      priority: 0,
+    });
+
+    expect(meaningful.score).toBeGreaterThanOrEqual(0.55);
+    expect(generic.score).toBeLessThan(0.55);
+  });
+  it("does not treat a one-word keyword as a substring intent match", () => {
+    const greeting = {
+      canonicalQuestion: "Xin chào Twinkle Heart",
+      alternatives: ["hi"],
+      keywords: ["hi"],
+      priority: 90,
+    };
+
+    expect(scoreKnowledge("hi", greeting).score).toBeGreaterThanOrEqual(0.55);
+    expect(scoreKnowledge("hi sinh", greeting).score).toBeLessThan(0.55);
+  });
 });

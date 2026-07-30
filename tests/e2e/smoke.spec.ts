@@ -51,3 +51,14 @@ test("shows the Twinkle Heart home page", async ({ page }) => {
       .evaluate((element) => Math.round(element.getBoundingClientRect().top)),
   ).toBeGreaterThanOrEqual(64);
 });
+
+test("contact links from a product reveal the home contact section", async ({
+  page,
+}) => {
+  for (const linkName of ["Liên hệ", "Liên hệ đặt làm theo yêu cầu"] as const) {
+    await page.goto("/products/no-dan-len", { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: linkName, exact: true }).click();
+    await expect(page).toHaveURL(/\/#contact$/);
+    await expect(page.locator("#contact")).toBeInViewport();
+  }
+});
