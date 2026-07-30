@@ -7,6 +7,7 @@ import { AuthError } from "@/server/auth/service";
 import type { PublicUser } from "@/server/auth/user-repository";
 import { SettingsService } from "@/server/settings/service";
 import { OrderRepository } from "./repository";
+import { recordAnalyticsEvent } from "@/server/analytics/writer";
 
 function validationError(error: { issues: Array<{ path: PropertyKey[]; message: string }> }) { const fields: Record<string, string[]> = {}; for (const issue of error.issues) (fields[String(issue.path[0] ?? "form")] ??= []).push(issue.message); return new AuthError("VALIDATION_ERROR", "Vui lòng kiểm tra thông tin đặt hàng.", 400, fields); }
 const orderCode = () => `TH${Date.now().toString(36).toUpperCase()}${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
@@ -39,6 +40,7 @@ export class OrderService {
     const subtotal = resolved.reduce((sum, item) => sum + item.lineTotal, 0);
     try {
       const order = await this.db.transaction(async (tx) => { const [created] = await tx.insert(orders).values({ code: orderCode(), userId: user.id, idempotencyKey: parsed.data.idempotencyKey, recipientName: parsed.data.recipientName, phone: parsed.data.phone, address: parsed.data.deliveryMethod === "PICKUP" ? null : parsed.data.address, deliveryMethod: parsed.data.deliveryMethod, paymentMethod: parsed.data.paymentMethod, paymentProofAssetId: parsed.data.paymentProofAssetId, subtotal, deliveryFee, total: subtotal + deliveryFee }).returning(); await tx.insert(orderItems).values(resolved.map((item) => ({ orderId: created.id, ...item }))); return created; });
+      await recordAnalyticsEvent(this.db, { eventName: "order_created", userId: user.id, orderId: order.id, metadata: { deliveryMethod: order.deliveryMethod, paymentMethod: order.paymentMethod, itemCount: resolved.length, total: order.total } });
       return { order, replayed: false };
     } catch (error) { const replay = await this.repository.findByIdempotency(user.id, parsed.data.idempotencyKey); if (replay) return { order: replay, replayed: true }; throw error; }
   }

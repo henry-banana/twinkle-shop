@@ -44,6 +44,15 @@ export class SettingsService {
     return selectKeys(await this.readCurrent(), checkoutSettingKeys);
   }
 
+  async getChatbotSettings() {
+    const current = await this.readCurrent();
+    return {
+      fallbackResponse: current.chatbot_fallback_response,
+      matchThreshold: current.chatbot_match_threshold,
+      timeoutMs: current.chatbot_timeout_ms,
+    };
+  }
+
   async update(
     actor: PublicUser | undefined,
     input: unknown,

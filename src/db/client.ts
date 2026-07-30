@@ -61,3 +61,10 @@ export async function createTestDatabase() {
     close: () => client.close(),
   };
 }
+
+export async function closeDatabase(): Promise<void> {
+  if (localDatabase && "client" in localDatabase) {
+    await localDatabase.client.close();
+  }
+  localDatabase = undefined;
+}
