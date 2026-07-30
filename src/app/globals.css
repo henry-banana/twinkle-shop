@@ -79,7 +79,10 @@ textarea {
   border: 1px solid transparent;
   padding: 0.625rem 1rem;
   font-weight: 700;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
 }
 
 .button-primary {

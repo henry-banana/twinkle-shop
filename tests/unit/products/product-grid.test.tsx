@@ -5,9 +5,17 @@ import { ProductGrid } from "@/components/storefront/product-grid";
 import type { PublicProduct } from "@/server/products/repository";
 
 const product: PublicProduct = {
-  id: "1", name: "Nơ đan len", slug: "no-dan-len", description: "Nơ thủ công", basePrice: 35000,
-  availabilityStatus: "AVAILABLE", maxQuantityPerOrder: 5, isBestSeller: true, legacyImageUrl: null,
-  category: { id: "c1", name: "Phụ kiện", slug: "phu-kien" }, variants: [],
+  id: "1",
+  name: "Nơ đan len",
+  slug: "no-dan-len",
+  description: "Nơ thủ công",
+  basePrice: 35000,
+  availabilityStatus: "AVAILABLE",
+  maxQuantityPerOrder: 5,
+  isBestSeller: true,
+  legacyImageUrl: null,
+  category: { id: "c1", name: "Phụ kiện", slug: "phu-kien" },
+  variants: [],
 };
 
 describe("ProductGrid", () => {
@@ -20,6 +28,8 @@ describe("ProductGrid", () => {
     expect(screen.getByText("Nơ đan len")).toBeInTheDocument();
     expect(screen.getByText(/35[.\s]000/)).toBeInTheDocument();
     expect(screen.getByText("Có sẵn")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Chưa có ảnh cho Nơ đan len" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Chưa có ảnh cho Nơ đan len" }),
+    ).toBeInTheDocument();
   });
 });

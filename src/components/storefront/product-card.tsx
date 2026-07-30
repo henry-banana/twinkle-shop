@@ -32,7 +32,11 @@ export function ProductCard({ product }: { product: PublicProduct }) {
               onError={() => setImageFailed(true)}
             />
           ) : (
-            <div role="img" aria-label={`Chưa có ảnh cho ${product.name}`} className="flex h-full items-center justify-center text-5xl">
+            <div
+              role="img"
+              aria-label={`Chưa có ảnh cho ${product.name}`}
+              className="flex h-full items-center justify-center text-5xl"
+            >
               🧶
             </div>
           )}
@@ -43,11 +47,17 @@ export function ProductCard({ product }: { product: PublicProduct }) {
           )}
         </div>
         <div className="space-y-2 p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--pink-dark)]">{product.category.name}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--pink-dark)]">
+            {product.category.name}
+          </p>
           <h3 className="text-lg font-bold text-stone-800">{product.name}</h3>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-bold text-[var(--pink-dark)]">{formatVnd(lowestPrice)}</p>
-            <span className="text-xs text-stone-600">{availabilityLabel[product.availabilityStatus]}</span>
+            <p className="font-bold text-[var(--pink-dark)]">
+              {formatVnd(lowestPrice)}
+            </p>
+            <span className="text-xs text-stone-600">
+              {availabilityLabel[product.availabilityStatus]}
+            </span>
           </div>
         </div>
       </Link>

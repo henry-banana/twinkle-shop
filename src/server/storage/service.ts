@@ -13,34 +13,144 @@ import type { PublicUser } from "@/server/auth/user-repository";
 import { SettingsService } from "@/server/settings/service";
 
 type StoredFile = { key: string; provider: "local" | "google-drive" };
-interface StorageAdapter { save(key: string, bytes: Uint8Array, mimeType: string): Promise<StoredFile>; read(key: string): Promise<Uint8Array>; }
+interface StorageAdapter {
+  save(key: string, bytes: Uint8Array, mimeType: string): Promise<StoredFile>;
+  read(key: string): Promise<Uint8Array>;
+}
 
 class LocalStorageAdapter implements StorageAdapter {
   constructor(private readonly root: string) {}
-  private path(key: string) { const path = normalize(join(this.root, key)); const safeRoot = normalize(this.root); if (!path.startsWith(safeRoot)) throw new Error("Unsafe storage path"); return path; }
-  async save(key: string, bytes: Uint8Array) { const path = this.path(key); await mkdir(dirname(path), { recursive: true }); await writeFile(path, bytes); return { key, provider: "local" as const }; }
-  async read(key: string) { return new Uint8Array(await readFile(this.path(key))); }
+  private path(key: string) {
+    const path = normalize(join(this.root, key));
+    const safeRoot = normalize(this.root);
+    if (!path.startsWith(safeRoot)) throw new Error("Unsafe storage path");
+    return path;
+  }
+  async save(key: string, bytes: Uint8Array) {
+    const path = this.path(key);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+    return { key, provider: "local" as const };
+  }
+  async read(key: string) {
+    return new Uint8Array(await readFile(this.path(key)));
+  }
 }
 
 class GoogleDriveStorageAdapter implements StorageAdapter {
   private readonly drive;
-  constructor(private readonly folderId: string, env: ReturnType<typeof parseServerEnv>) { const auth = new google.auth.OAuth2(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET); auth.setCredentials({ refresh_token: env.GOOGLE_REFRESH_TOKEN }); this.drive = google.drive({ version: "v3", auth }); }
-  async save(key: string, bytes: Uint8Array, mimeType: string) { const response = await this.drive.files.create({ requestBody: { name: key.split("/").at(-1), parents: [this.folderId] }, media: { mimeType, body: Readable.from(Buffer.from(bytes)) }, fields: "id" }); if (!response.data.id) throw new Error("Google Drive did not return a file id"); return { key: response.data.id, provider: "google-drive" as const }; }
-  async read(key: string) { const response = await this.drive.files.get({ fileId: key, alt: "media" }, { responseType: "arraybuffer" }); return new Uint8Array(response.data as ArrayBuffer); }
+  constructor(
+    private readonly folderId: string,
+    env: ReturnType<typeof parseServerEnv>,
+  ) {
+    const auth = new google.auth.OAuth2(
+      env.GOOGLE_CLIENT_ID,
+      env.GOOGLE_CLIENT_SECRET,
+    );
+    auth.setCredentials({ refresh_token: env.GOOGLE_REFRESH_TOKEN });
+    this.drive = google.drive({ version: "v3", auth });
+  }
+  async save(key: string, bytes: Uint8Array, mimeType: string) {
+    const response = await this.drive.files.create({
+      requestBody: { name: key.split("/").at(-1), parents: [this.folderId] },
+      media: { mimeType, body: Readable.from(Buffer.from(bytes)) },
+      fields: "id",
+    });
+    if (!response.data.id)
+      throw new Error("Google Drive did not return a file id");
+    return { key: response.data.id, provider: "google-drive" as const };
+  }
+  async read(key: string) {
+    const response = await this.drive.files.get(
+      { fileId: key, alt: "media" },
+      { responseType: "arraybuffer" },
+    );
+    return new Uint8Array(response.data as ArrayBuffer);
+  }
 }
 
 const allowedMimes = new Set(["image/jpeg", "image/png", "image/webp"]);
 export class StorageService {
   constructor(private readonly db: PgliteAppDatabase) {}
-  async upload(actor: PublicUser | undefined, file: File, kind: "PRODUCT_IMAGE" | "PAYMENT_PROOF") {
-    const user = kind === "PRODUCT_IMAGE" ? requireAdmin(actor) : requireUser(actor);
-    const settings = await new SettingsService(this.db).getCheckoutSettings(user);
-    if (!allowedMimes.has(file.type)) throw new AuthError("UNSUPPORTED_IMAGE_TYPE", "Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.", 400);
-    if (file.size <= 0 || file.size > settings.maximum_image_upload_bytes) throw new AuthError("IMAGE_TOO_LARGE", "Ảnh vượt quá dung lượng cho phép.", 413);
-    const env = parseServerEnv(process.env); const extension = extname(file.name).toLowerCase() || `.${file.type.split("/")[1]}`; const logicalKey = `${kind === "PAYMENT_PROOF" ? "payment-proofs" : "product-images"}/${crypto.randomUUID()}${extension}`;
-    const adapter: StorageAdapter = env.STORAGE_ADAPTER === "google-drive" ? new GoogleDriveStorageAdapter(kind === "PAYMENT_PROOF" ? env.GOOGLE_PAYMENT_PROOF_FOLDER_ID! : env.GOOGLE_PRODUCT_IMAGE_FOLDER_ID!, env) : new LocalStorageAdapter(env.LOCAL_STORAGE_PATH);
-    const stored = await adapter.save(logicalKey, new Uint8Array(await file.arrayBuffer()), file.type);
-    const [asset] = await this.db.insert(imageAssets).values({ kind, provider: stored.provider, storageKey: stored.key, originalName: file.name.slice(0, 255), mimeType: file.type, sizeBytes: file.size, createdBy: user.id }).returning(); return asset;
+  async upload(
+    actor: PublicUser | undefined,
+    file: File,
+    kind: "PRODUCT_IMAGE" | "PAYMENT_PROOF",
+  ) {
+    const user =
+      kind === "PRODUCT_IMAGE" ? requireAdmin(actor) : requireUser(actor);
+    const settings = await new SettingsService(this.db).getCheckoutSettings(
+      user,
+    );
+    if (!allowedMimes.has(file.type))
+      throw new AuthError(
+        "UNSUPPORTED_IMAGE_TYPE",
+        "Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.",
+        400,
+      );
+    if (file.size <= 0 || file.size > settings.maximum_image_upload_bytes)
+      throw new AuthError(
+        "IMAGE_TOO_LARGE",
+        "Ảnh vượt quá dung lượng cho phép.",
+        413,
+      );
+    const env = parseServerEnv(process.env);
+    const extension =
+      extname(file.name).toLowerCase() || `.${file.type.split("/")[1]}`;
+    const logicalKey = `${kind === "PAYMENT_PROOF" ? "payment-proofs" : "product-images"}/${crypto.randomUUID()}${extension}`;
+    const adapter: StorageAdapter =
+      env.STORAGE_ADAPTER === "google-drive"
+        ? new GoogleDriveStorageAdapter(
+            kind === "PAYMENT_PROOF"
+              ? env.GOOGLE_PAYMENT_PROOF_FOLDER_ID!
+              : env.GOOGLE_PRODUCT_IMAGE_FOLDER_ID!,
+            env,
+          )
+        : new LocalStorageAdapter(env.LOCAL_STORAGE_PATH);
+    const stored = await adapter.save(
+      logicalKey,
+      new Uint8Array(await file.arrayBuffer()),
+      file.type,
+    );
+    const [asset] = await this.db
+      .insert(imageAssets)
+      .values({
+        kind,
+        provider: stored.provider,
+        storageKey: stored.key,
+        storedName: logicalKey.split("/").at(-1)!,
+        originalName: file.name.slice(0, 255),
+        mimeType: file.type,
+        sizeBytes: file.size,
+        isPublic: kind === "PRODUCT_IMAGE",
+        createdBy: user.id,
+      })
+      .returning();
+    return asset;
   }
-  async read(actor: PublicUser | undefined, id: string) { const user = requireUser(actor); const [asset] = await this.db.select().from(imageAssets).where(eq(imageAssets.id, id)).limit(1); if (!asset || (user.role !== "ADMIN" && asset.createdBy !== user.id)) throw new AuthError("ASSET_NOT_FOUND", "Không tìm thấy ảnh.", 404); const env = parseServerEnv(process.env); const adapter: StorageAdapter = asset.provider === "google-drive" ? new GoogleDriveStorageAdapter(asset.kind === "PAYMENT_PROOF" ? env.GOOGLE_PAYMENT_PROOF_FOLDER_ID! : env.GOOGLE_PRODUCT_IMAGE_FOLDER_ID!, env) : new LocalStorageAdapter(env.LOCAL_STORAGE_PATH); return { asset, bytes: await adapter.read(asset.storageKey) }; }
+  async read(actor: PublicUser | undefined, id: string) {
+    const [asset] = await this.db
+      .select()
+      .from(imageAssets)
+      .where(eq(imageAssets.id, id))
+      .limit(1);
+    if (!asset)
+      throw new AuthError("ASSET_NOT_FOUND", "Không tìm thấy ảnh.", 404);
+    if (!asset.isPublic) {
+      const user = requireUser(actor);
+      if (user.role !== "ADMIN" && asset.createdBy !== user.id)
+        throw new AuthError("ASSET_NOT_FOUND", "Không tìm thấy ảnh.", 404);
+    }
+    const env = parseServerEnv(process.env);
+    const adapter: StorageAdapter =
+      asset.provider === "google-drive"
+        ? new GoogleDriveStorageAdapter(
+            asset.kind === "PAYMENT_PROOF"
+              ? env.GOOGLE_PAYMENT_PROOF_FOLDER_ID!
+              : env.GOOGLE_PRODUCT_IMAGE_FOLDER_ID!,
+            env,
+          )
+        : new LocalStorageAdapter(env.LOCAL_STORAGE_PATH);
+    return { asset, bytes: await adapter.read(asset.storageKey) };
+  }
 }

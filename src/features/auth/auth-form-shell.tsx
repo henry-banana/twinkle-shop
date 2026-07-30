@@ -24,7 +24,10 @@ export function AuthFormShell({
         </div>
         {children}
         <p className="mt-6 text-center text-sm text-stone-600">
-          <Link className="font-semibold text-pink-800 underline-offset-4 hover:underline" href={alternateHref}>
+          <Link
+            className="font-semibold text-pink-800 underline-offset-4 hover:underline"
+            href={alternateHref}
+          >
             {alternateLabel}
           </Link>
         </p>

@@ -3,8 +3,10 @@ import { and, asc, eq } from "drizzle-orm";
 import type { PgliteAppDatabase } from "@/db/client";
 import {
   productCategories,
+  productImages,
   products,
   productVariants,
+  imageAssets,
   type ProductVariant,
 } from "@/db/schema";
 
@@ -33,15 +35,18 @@ export class ProductRepository {
       .orderBy(asc(productCategories.sortOrder), asc(productCategories.name));
   }
 
-  async listPublicProducts(filters: {
-    category?: string;
-    bestseller?: boolean;
-  } = {}): Promise<PublicProduct[]> {
+  async listPublicProducts(
+    filters: {
+      category?: string;
+      bestseller?: boolean;
+    } = {},
+  ): Promise<PublicProduct[]> {
     const conditions = [
       eq(products.isActive, true),
       eq(productCategories.isActive, true),
     ];
-    if (filters.category) conditions.push(eq(productCategories.slug, filters.category));
+    if (filters.category)
+      conditions.push(eq(productCategories.slug, filters.category));
     if (filters.bestseller) conditions.push(eq(products.isBestSeller, true));
 
     const rows = await this.db
@@ -62,14 +67,19 @@ export class ProductRepository {
         },
       })
       .from(products)
-      .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
+      .innerJoin(
+        productCategories,
+        eq(products.categoryId, productCategories.id),
+      )
       .where(and(...conditions))
       .orderBy(asc(products.createdAt), asc(products.name));
 
     return Promise.all(rows.map((row) => this.withActiveVariants(row)));
   }
 
-  async getPublicProductBySlug(slug: string): Promise<PublicProduct | undefined> {
+  async getPublicProductBySlug(
+    slug: string,
+  ): Promise<PublicProduct | undefined> {
     const [row] = await this.db
       .select({
         id: products.id,
@@ -88,7 +98,10 @@ export class ProductRepository {
         },
       })
       .from(products)
-      .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
+      .innerJoin(
+        productCategories,
+        eq(products.categoryId, productCategories.id),
+      )
       .where(
         and(
           eq(products.slug, slug),
@@ -104,7 +117,10 @@ export class ProductRepository {
     return this.db
       .select({ product: products, category: productCategories })
       .from(products)
-      .innerJoin(productCategories, eq(products.categoryId, productCategories.id))
+      .innerJoin(
+        productCategories,
+        eq(products.categoryId, productCategories.id),
+      )
       .orderBy(asc(products.name));
   }
 
@@ -141,6 +157,23 @@ export class ProductRepository {
         ),
       )
       .orderBy(asc(productVariants.sortOrder), asc(productVariants.name));
-    return { ...product, variants };
+    const [image] = await this.db
+      .select({ id: imageAssets.id })
+      .from(productImages)
+      .innerJoin(imageAssets, eq(productImages.imageAssetId, imageAssets.id))
+      .where(
+        and(
+          eq(productImages.productId, product.id),
+          eq(productImages.isPrimary, true),
+        ),
+      )
+      .limit(1);
+    return {
+      ...product,
+      legacyImageUrl: image
+        ? `/api/assets/${image.id}`
+        : product.legacyImageUrl,
+      variants,
+    };
   }
 }

@@ -45,7 +45,9 @@ export class SessionRepository {
       })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
-      .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)))
+      .where(
+        and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, now)),
+      )
       .limit(1);
     return row;
   }

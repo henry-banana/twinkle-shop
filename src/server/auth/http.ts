@@ -10,7 +10,9 @@ import { getCurrentUser } from "./current-user";
 import { AuthError, AuthService } from "./service";
 
 export function json(body: unknown, status = 200, cookie?: string): Response {
-  const headers = new Headers({ "content-type": "application/json; charset=utf-8" });
+  const headers = new Headers({
+    "content-type": "application/json; charset=utf-8",
+  });
   if (cookie) headers.set("set-cookie", cookie);
   return new Response(JSON.stringify(body), { status, headers });
 }
@@ -100,7 +102,10 @@ export async function handleSessionRequest(
     return user
       ? json(apiSuccess({ user }))
       : json(
-          apiFailure("AUTHENTICATION_REQUIRED", "Vui lòng đăng nhập để tiếp tục."),
+          apiFailure(
+            "AUTHENTICATION_REQUIRED",
+            "Vui lòng đăng nhập để tiếp tục.",
+          ),
           401,
         );
   } catch (error: unknown) {

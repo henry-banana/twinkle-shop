@@ -12,10 +12,7 @@ async function fillValidRegistration() {
   await user.type(screen.getByLabelText("Tên hiển thị"), "Lan");
   await user.type(screen.getByLabelText("Email"), "lan@example.com");
   await user.type(screen.getByLabelText("Mật khẩu"), "long-password");
-  await user.type(
-    screen.getByLabelText("Xác nhận mật khẩu"),
-    "long-password",
-  );
+  await user.type(screen.getByLabelText("Xác nhận mật khẩu"), "long-password");
   return user;
 }
 

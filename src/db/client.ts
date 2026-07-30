@@ -24,13 +24,17 @@ function createNeonDatabase(databaseUrl: string) {
   return neonDrizzle(neon(databaseUrl), { schema });
 }
 
-let localDatabase:
-  | { db: PgliteAppDatabase; client: PGlite }
-  | { db: AppDatabase }
-  | undefined;
+type DatabaseState =
+  { db: PgliteAppDatabase; client: PGlite } | { db: AppDatabase } | undefined;
+
+const databaseGlobal = globalThis as typeof globalThis & {
+  __twinkleDatabase?: DatabaseState;
+};
 
 export async function getDatabase(): Promise<AppDatabase> {
-  if (localDatabase) return localDatabase.db;
+  if (databaseGlobal.__twinkleDatabase) {
+    return databaseGlobal.__twinkleDatabase.db;
+  }
 
   const env = parseServerEnv(process.env);
   if (env.DATABASE_ADAPTER === "neon") {
@@ -38,7 +42,7 @@ export async function getDatabase(): Promise<AppDatabase> {
     // query-result HKTs are invariant, so normalize that driver-only type difference at
     // this boundary rather than leaking a union through every domain repository.
     const db = createNeonDatabase(env.DATABASE_URL!) as unknown as AppDatabase;
-    localDatabase = { db };
+    databaseGlobal.__twinkleDatabase = { db };
     return db;
   }
 
@@ -47,7 +51,7 @@ export async function getDatabase(): Promise<AppDatabase> {
   const client = new PGlite(databasePath);
   const db = createPgliteDatabase(client);
   await migratePglite(db, { migrationsFolder });
-  localDatabase = { db, client };
+  databaseGlobal.__twinkleDatabase = { db, client };
   return db;
 }
 
@@ -63,8 +67,9 @@ export async function createTestDatabase() {
 }
 
 export async function closeDatabase(): Promise<void> {
-  if (localDatabase && "client" in localDatabase) {
-    await localDatabase.client.close();
+  const current = databaseGlobal.__twinkleDatabase;
+  if (current && "client" in current) {
+    await current.client.close();
   }
-  localDatabase = undefined;
+  databaseGlobal.__twinkleDatabase = undefined;
 }

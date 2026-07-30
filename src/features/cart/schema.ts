@@ -13,8 +13,12 @@ export const cartItemSchema = z.object({
   }),
 });
 
-export const cartEnvelopeSchema = z.object({ version: z.literal(1), items: z.array(cartItemSchema) });
+export const cartEnvelopeSchema = z.object({
+  version: z.literal(1),
+  items: z.array(cartItemSchema),
+});
 export type CartItem = z.infer<typeof cartItemSchema>;
 export type CartState = z.infer<typeof cartEnvelopeSchema>;
 export const emptyCart: CartState = { version: 1, items: [] };
-export const cartIdentity = (item: Pick<CartItem, "productId" | "variantId">) => `${item.productId}:${item.variantId ?? "default"}`;
+export const cartIdentity = (item: Pick<CartItem, "productId" | "variantId">) =>
+  `${item.productId}:${item.variantId ?? "default"}`;

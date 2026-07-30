@@ -4,10 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
-import {
-  registerSchema,
-  type RegisterInput,
-} from "@/lib/validation/auth";
+import { registerSchema, type RegisterInput } from "@/lib/validation/auth";
 
 import { postAuth, safeReturnTo } from "./auth-client";
 
@@ -45,10 +42,10 @@ export function RegisterForm({ returnTo }: { returnTo?: string }) {
     );
     if (!result.success) {
       const fieldErrors = result.error.fieldErrors ?? {};
-      setFormError(Object.keys(fieldErrors).length ? undefined : result.error.message);
-      for (const [field, messages] of Object.entries(
-        fieldErrors,
-      )) {
+      setFormError(
+        Object.keys(fieldErrors).length ? undefined : result.error.message,
+      );
+      for (const [field, messages] of Object.entries(fieldErrors)) {
         if (field in values && messages[0]) {
           setError(field as keyof RegisterInput, { message: messages[0] });
         }
@@ -88,11 +85,18 @@ export function RegisterForm({ returnTo }: { returnTo?: string }) {
         </div>
       ))}
       {formError ? (
-        <p className="form-error border border-red-200 bg-red-50 p-3" role="alert">
+        <p
+          className="form-error border border-red-200 bg-red-50 p-3"
+          role="alert"
+        >
           {formError}
         </p>
       ) : null}
-      <button className="button-primary w-full" type="submit" disabled={isSubmitting}>
+      <button
+        className="button-primary w-full"
+        type="submit"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? "Đang đăng ký…" : "Đăng ký"}
       </button>
     </form>

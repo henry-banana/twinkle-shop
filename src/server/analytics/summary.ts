@@ -26,7 +26,9 @@ export async function getAnalyticsSummary(db: PgliteAppDatabase, days = 30) {
     .limit(10);
   return {
     since,
-    counts: Object.fromEntries(grouped.map((row) => [row.eventName, row.total])),
+    counts: Object.fromEntries(
+      grouped.map((row) => [row.eventName, row.total]),
+    ),
     topAddedProducts: products,
   };
 }

@@ -16,7 +16,9 @@ export default async function AccountPage() {
     <main className="page-shell py-12">
       <div className="mx-auto max-w-3xl">
         <p className="eyebrow">Tài khoản của bạn</p>
-        <h1 className="mt-2 font-serif text-4xl text-stone-900">Xin chào, {user.name}</h1>
+        <h1 className="mt-2 font-serif text-4xl text-stone-900">
+          Xin chào, {user.name}
+        </h1>
         <div className="mt-8 grid gap-4 border border-pink-200 bg-white p-6 sm:grid-cols-[1fr_auto] sm:items-center">
           <div>
             <p className="text-sm text-stone-500">Email</p>
@@ -26,8 +28,15 @@ export default async function AccountPage() {
         </div>
         <section className="mt-8 border-t border-pink-200 pt-7">
           <h2 className="font-serif text-2xl text-stone-900">Đơn hàng</h2>
-          <p className="mt-2 text-stone-600">Theo dõi trạng thái và xem lại các đơn đã đặt.</p>
-          <Link className="button-primary mt-4 inline-flex" href="/account/orders">Xem lịch sử đơn hàng</Link>
+          <p className="mt-2 text-stone-600">
+            Theo dõi trạng thái và xem lại các đơn đã đặt.
+          </p>
+          <Link
+            className="button-primary mt-4 inline-flex"
+            href="/account/orders"
+          >
+            Xem lịch sử đơn hàng
+          </Link>
         </section>
       </div>
     </main>

@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 const serverEnvSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
   VERCEL: z.string().optional(),
   DATABASE_ADAPTER: z.enum(["neon", "pglite"]).default("pglite"),
   STORAGE_ADAPTER: z.enum(["google-drive", "local"]).default("local"),

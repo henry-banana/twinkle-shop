@@ -2,6 +2,110 @@
 import { useState, type FormEvent } from "react";
 import { trackEvent } from "@/features/analytics/client";
 type Message = { id: string; from: "user" | "bot"; text: string };
-export function ChatWidget() { const [open, setOpen] = useState(false); const [messages, setMessages] = useState<Message[]>([]); const [question, setQuestion] = useState(""); const [sending, setSending] = useState(false); const [sessionId] = useState(() => crypto.randomUUID()); async function submit(event: FormEvent) { event.preventDefault(); const text = question.trim(); if (!text || sending) return; trackEvent("chatbot_submitted"); setMessages((value) => [...value, { id: crypto.randomUUID(), from: "user", text }]); setQuestion(""); setSending(true); try { const response = await fetch("/api/chatbot/query", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: text, sessionId }) }); const body = await response.json(); if (!response.ok) throw new Error(body.error?.message); setMessages((value) => [...value, { id: crypto.randomUUID(), from: "bot", text: body.data.answer }]); } catch { setQuestion(text); setMessages((value) => [...value, { id: crypto.randomUUID(), from: "bot", text: "Mình đang gặp lỗi kết nối. Bạn thử gửi lại nhé." }]); } finally { setSending(false); } }
-  return <div className="fixed bottom-5 right-5 z-40">{open && <section aria-label="Trợ lý Twinkle Heart" className="mb-3 flex h-[28rem] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-pink-200 bg-white shadow-2xl"><header className="bg-[var(--pink-dark)] p-4 font-bold text-white">Trợ lý Twinkle Heart</header><div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">{messages.length === 0 && <p className="text-sm text-stone-500">Hỏi mình về giao hàng, thanh toán hoặc sản phẩm nhé!</p>}{messages.map((message) => <p key={message.id} className={`max-w-[88%] rounded-2xl p-3 text-sm ${message.from === "user" ? "ml-auto bg-pink-100" : "bg-stone-100"}`}>{message.text}</p>)}{sending && <p aria-label="Trợ lý đang trả lời">Đang trả lời…</p>}</div><form onSubmit={submit} className="flex gap-2 border-t border-pink-100 p-3"><input aria-label="Câu hỏi" className="form-input" maxLength={500} value={question} onChange={(event) => setQuestion(event.target.value)} /><button className="button-primary rounded-full" disabled={sending}>Gửi</button></form></section>}<button type="button" aria-expanded={open} className="button-primary ml-auto flex h-14 w-14 rounded-full text-xl shadow-lg" onClick={() => setOpen((value) => { const next = !value; if (next) trackEvent("chatbot_opened"); return next; })}>{open ? "×" : "💬"}<span className="sr-only">{open ? "Đóng trợ lý" : "Mở trợ lý"}</span></button></div>;
+export function ChatWidget() {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [question, setQuestion] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sessionId] = useState(() => crypto.randomUUID());
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const text = question.trim();
+    if (!text || sending) return;
+    trackEvent("chatbot_question_submitted");
+    setMessages((value) => [
+      ...value,
+      { id: crypto.randomUUID(), from: "user", text },
+    ]);
+    setQuestion("");
+    setSending(true);
+    try {
+      const response = await fetch("/api/chatbot/query", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: text, sessionId }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error?.message);
+      setMessages((value) => [
+        ...value,
+        { id: crypto.randomUUID(), from: "bot", text: body.data.answer },
+      ]);
+    } catch {
+      setQuestion(text);
+      setMessages((value) => [
+        ...value,
+        {
+          id: crypto.randomUUID(),
+          from: "bot",
+          text: "Mình đang gặp lỗi kết nối. Bạn thử gửi lại nhé.",
+        },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  }
+  return (
+    <div className="fixed bottom-5 right-5 z-40">
+      {open && (
+        <section
+          aria-label="Trợ lý Twinkle Heart"
+          className="mb-3 flex h-[28rem] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-pink-200 bg-white shadow-2xl"
+        >
+          <header className="bg-[var(--pink-dark)] p-4 font-bold text-white">
+            Trợ lý Twinkle Heart
+          </header>
+          <div
+            className="flex-1 space-y-3 overflow-y-auto p-4"
+            aria-live="polite"
+          >
+            {messages.length === 0 && (
+              <p className="text-sm text-stone-500">
+                Hỏi mình về giao hàng, thanh toán hoặc sản phẩm nhé!
+              </p>
+            )}
+            {messages.map((message) => (
+              <p
+                key={message.id}
+                className={`max-w-[88%] rounded-2xl p-3 text-sm ${message.from === "user" ? "ml-auto bg-pink-100" : "bg-stone-100"}`}
+              >
+                {message.text}
+              </p>
+            ))}
+            {sending && <p aria-label="Trợ lý đang trả lời">Đang trả lời…</p>}
+          </div>
+          <form
+            onSubmit={submit}
+            className="flex gap-2 border-t border-pink-100 p-3"
+          >
+            <input
+              aria-label="Câu hỏi"
+              className="form-input"
+              maxLength={500}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+            />
+            <button className="button-primary rounded-full" disabled={sending}>
+              Gửi
+            </button>
+          </form>
+        </section>
+      )}
+      <button
+        type="button"
+        aria-expanded={open}
+        className="button-primary ml-auto flex h-14 w-14 rounded-full text-xl shadow-lg"
+        onClick={() =>
+          setOpen((value) => {
+            const next = !value;
+            if (next) trackEvent("chatbot_opened");
+            return next;
+          })
+        }
+      >
+        {open ? "×" : "💬"}
+        <span className="sr-only">{open ? "Đóng trợ lý" : "Mở trợ lý"}</span>
+      </button>
+    </div>
+  );
 }

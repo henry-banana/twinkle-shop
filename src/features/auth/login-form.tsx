@@ -32,7 +32,9 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   return (
     <form className="space-y-4" noValidate onSubmit={onSubmit}>
       <div>
-        <label className="form-label" htmlFor="login-email">Email</label>
+        <label className="form-label" htmlFor="login-email">
+          Email
+        </label>
         <input
           {...register("email")}
           id="login-email"
@@ -41,10 +43,14 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           className="form-input"
           aria-invalid={Boolean(errors.email)}
         />
-        {errors.email?.message ? <p className="form-error">{errors.email.message}</p> : null}
+        {errors.email?.message ? (
+          <p className="form-error">{errors.email.message}</p>
+        ) : null}
       </div>
       <div>
-        <label className="form-label" htmlFor="login-password">Mật khẩu</label>
+        <label className="form-label" htmlFor="login-password">
+          Mật khẩu
+        </label>
         <input
           {...register("password")}
           id="login-password"
@@ -53,10 +59,23 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           className="form-input"
           aria-invalid={Boolean(errors.password)}
         />
-        {errors.password?.message ? <p className="form-error">{errors.password.message}</p> : null}
+        {errors.password?.message ? (
+          <p className="form-error">{errors.password.message}</p>
+        ) : null}
       </div>
-      {formError ? <p className="form-error border border-red-200 bg-red-50 p-3" role="alert">{formError}</p> : null}
-      <button className="button-primary w-full" type="submit" disabled={isSubmitting}>
+      {formError ? (
+        <p
+          className="form-error border border-red-200 bg-red-50 p-3"
+          role="alert"
+        >
+          {formError}
+        </p>
+      ) : null}
+      <button
+        className="button-primary w-full"
+        type="submit"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? "Đang đăng nhập…" : "Đăng nhập"}
       </button>
     </form>

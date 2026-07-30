@@ -22,15 +22,29 @@ describe("seedProducts", () => {
     const allProducts = await db.select().from(products);
     const allCategories = await db.select().from(productCategories);
     expect(allProducts).toHaveLength(6);
-    expect(allProducts.filter((product) => product.isBestSeller)).toHaveLength(2);
+    expect(allProducts.filter((product) => product.isBestSeller)).toHaveLength(
+      2,
+    );
     expect(allCategories.map((category) => category.name).sort()).toEqual(
       ["Phụ kiện", "Hoa len", "Thú bông", "Đồ trang trí"].sort(),
     );
 
-    const [flowers] = await db.select().from(productCategories).where(eq(productCategories.slug, "hoa-len"));
-    const [decor] = await db.select().from(productCategories).where(eq(productCategories.slug, "do-trang-tri"));
-    const [cherry] = await db.select().from(products).where(eq(products.slug, "bo-hoa-anh-dao-mong-mo"));
-    const [tulip] = await db.select().from(products).where(eq(products.slug, "chau-tulip-chua-lanh"));
+    const [flowers] = await db
+      .select()
+      .from(productCategories)
+      .where(eq(productCategories.slug, "hoa-len"));
+    const [decor] = await db
+      .select()
+      .from(productCategories)
+      .where(eq(productCategories.slug, "do-trang-tri"));
+    const [cherry] = await db
+      .select()
+      .from(products)
+      .where(eq(products.slug, "bo-hoa-anh-dao-mong-mo"));
+    const [tulip] = await db
+      .select()
+      .from(products)
+      .where(eq(products.slug, "chau-tulip-chua-lanh"));
     expect(cherry.categoryId).toBe(flowers.id);
     expect(tulip.categoryId).toBe(decor.id);
   });

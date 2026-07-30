@@ -16,6 +16,10 @@ back to local adapters.
 3. Keep `DATABASE_ADAPTER=pglite` and `STORAGE_ADAPTER=local`.
 4. Run `npm run db:migrate`, `npm run db:seed`, then `npm run dev`.
 
+To seed an administrator, set `ADMIN_SEED_EMAIL` and an `ADMIN_SEED_PASSWORD` of at
+least 12 characters before `npm run db:seed`. Remove those production variables after
+the initial seed or credential rotation.
+
 `.env.local`, `.local/`, and `.pglite/` are gitignored. Never prefix a secret with
 `NEXT_PUBLIC_`; variables with that prefix are included in browser bundles.
 

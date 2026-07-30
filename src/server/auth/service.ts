@@ -87,7 +87,10 @@ export class AuthService {
     if (!parsed.success) throw validationError(parsed.error);
 
     const user = await this.users.findByEmail(parsed.data.email);
-    if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+    if (
+      !user ||
+      !(await verifyPassword(parsed.data.password, user.passwordHash))
+    ) {
       throw new AuthError(
         "AUTH_INVALID_CREDENTIALS",
         INVALID_CREDENTIALS_MESSAGE,
@@ -114,7 +117,11 @@ export class AuthService {
   ) {
     const token = createSessionToken();
     const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
-    await this.sessions.insertSession(user.id, hashSessionToken(token), expiresAt);
+    await this.sessions.insertSession(
+      user.id,
+      hashSessionToken(token),
+      expiresAt,
+    );
     return { user, token, expiresAt };
   }
 }

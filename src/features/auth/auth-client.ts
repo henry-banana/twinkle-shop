@@ -1,9 +1,7 @@
 import type { ApiResult } from "@/lib/contracts/api";
 
 export function safeReturnTo(value: string | undefined): string {
-  return value?.startsWith("/") && !value.startsWith("//")
-    ? value
-    : "/account";
+  return value?.startsWith("/") && !value.startsWith("//") ? value : "/account";
 }
 
 export async function postAuth<T>(

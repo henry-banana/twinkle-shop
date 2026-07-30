@@ -1,2 +1,23 @@
-import { desc, eq } from "drizzle-orm"; import type { PgliteAppDatabase } from "@/db/client"; import { chatbotKnowledge, chatbotQueries } from "@/db/schema";
-export class ChatbotRepository { constructor(private readonly db: PgliteAppDatabase) {} listActiveCandidates() { return this.db.select().from(chatbotKnowledge).where(eq(chatbotKnowledge.isActive, true)).orderBy(desc(chatbotKnowledge.priority)).limit(100); } listAdmin() { return this.db.select().from(chatbotKnowledge).orderBy(desc(chatbotKnowledge.updatedAt)); } async log(value: typeof chatbotQueries.$inferInsert) { await this.db.insert(chatbotQueries).values(value); } }
+import { desc, eq } from "drizzle-orm";
+import type { PgliteAppDatabase } from "@/db/client";
+import { chatbotKnowledge, chatbotQueries } from "@/db/schema";
+export class ChatbotRepository {
+  constructor(private readonly db: PgliteAppDatabase) {}
+  listActiveCandidates() {
+    return this.db
+      .select()
+      .from(chatbotKnowledge)
+      .where(eq(chatbotKnowledge.isActive, true))
+      .orderBy(desc(chatbotKnowledge.priority))
+      .limit(100);
+  }
+  listAdmin() {
+    return this.db
+      .select()
+      .from(chatbotKnowledge)
+      .orderBy(desc(chatbotKnowledge.updatedAt));
+  }
+  async log(value: typeof chatbotQueries.$inferInsert) {
+    await this.db.insert(chatbotQueries).values(value);
+  }
+}

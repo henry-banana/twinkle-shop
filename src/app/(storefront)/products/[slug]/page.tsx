@@ -4,23 +4,49 @@ import { availabilityLabel, formatVnd } from "@/components/storefront/format";
 import { getDatabase } from "@/db/client";
 import { ProductRepository } from "@/server/products/repository";
 import { AddToCartForm } from "@/features/cart/add-to-cart-form";
+import { ProductViewTracker } from "@/features/analytics/product-view-tracker";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
-  const product = await new ProductRepository(await getDatabase()).getPublicProductBySlug(slug);
+  const product = await new ProductRepository(
+    await getDatabase(),
+  ).getPublicProductBySlug(slug);
   if (!product) notFound();
   return (
     <main className="page-shell grid gap-10 py-12 md:grid-cols-2">
+      <ProductViewTracker productId={product.id} />
       <ProductGallery name={product.name} imageUrl={product.legacyImageUrl} />
       <div className="space-y-6 py-4">
         <p className="eyebrow">{product.category.name}</p>
         <h1 className="font-serif text-4xl font-bold">{product.name}</h1>
-        <p className="text-2xl font-bold text-[var(--pink-dark)]">{formatVnd(product.basePrice)}</p>
+        <p className="text-2xl font-bold text-[var(--pink-dark)]">
+          {formatVnd(product.basePrice)}
+        </p>
         <p className="leading-7 text-stone-600">{product.description}</p>
-        <p className="text-sm font-semibold">{availabilityLabel[product.availabilityStatus]}</p>
-        <AddToCartForm product={{ id: product.id, name: product.name, basePrice: product.basePrice, imageUrl: product.legacyImageUrl, maxQuantity: product.maxQuantityPerOrder, available: product.availabilityStatus !== "OUT_OF_STOCK", variants: product.variants.map(({ id, name, priceOverride }) => ({ id, name, priceOverride })) }} />
+        <p className="text-sm font-semibold">
+          {availabilityLabel[product.availabilityStatus]}
+        </p>
+        <AddToCartForm
+          product={{
+            id: product.id,
+            name: product.name,
+            basePrice: product.basePrice,
+            imageUrl: product.legacyImageUrl,
+            maxQuantity: product.maxQuantityPerOrder,
+            available: product.availabilityStatus !== "OUT_OF_STOCK",
+            variants: product.variants.map(({ id, name, priceOverride }) => ({
+              id,
+              name,
+              priceOverride,
+            })),
+          }}
+        />
       </div>
     </main>
   );

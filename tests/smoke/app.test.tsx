@@ -6,7 +6,10 @@ import { SiteHeader } from "@/components/storefront/site-header";
 describe("home page", () => {
   it("exposes the Twinkle Heart identity and main navigation", () => {
     render(<SiteHeader />);
-    expect(screen.getByRole("link", { name: /Twinkle Heart/ })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: /Twinkle Heart/ })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(screen.getByRole("link", { name: "Cửa hàng" })).toBeInTheDocument();
   });
 });

@@ -12,7 +12,10 @@ export const productInputSchema = z.object({
   slug: z
     .string()
     .trim()
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug chỉ gồm chữ thường, số và dấu gạch ngang."),
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Slug chỉ gồm chữ thường, số và dấu gạch ngang.",
+    ),
   description: z.string().trim().min(1, "Mô tả là bắt buộc."),
   categoryId: z.string().uuid("Danh mục không hợp lệ."),
   basePrice: z.number().int().nonnegative(),

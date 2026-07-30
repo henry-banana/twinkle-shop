@@ -30,8 +30,20 @@ describe("SettingsService", () => {
     db = testDatabase.db;
     close = testDatabase.close;
     await db.insert(users).values([
-      { id: admin.id, name: admin.name, email: admin.email, passwordHash: "hash", role: "ADMIN" },
-      { id: customer.id, name: customer.name, email: customer.email, passwordHash: "hash", role: "CUSTOMER" },
+      {
+        id: admin.id,
+        name: admin.name,
+        email: admin.email,
+        passwordHash: "hash",
+        role: "ADMIN",
+      },
+      {
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+        passwordHash: "hash",
+        role: "CUSTOMER",
+      },
     ]);
     service = new SettingsService(db);
   });
@@ -54,12 +66,18 @@ describe("SettingsService", () => {
       inner_city_shipping_fee_vnd: 25_000,
     });
     expect(updated.shop_name).toBe("Twinkle Heart Studio");
-    expect((await service.getCheckoutSettings(customer)).inner_city_shipping_fee_vnd).toBe(25_000);
+    expect(
+      (await service.getCheckoutSettings(customer)).inner_city_shipping_fee_vnd,
+    ).toBe(25_000);
   });
 
   it("rejects customer administration and persists no change", async () => {
-    await expect(service.update(customer, { shop_name: "Wrong" })).rejects.toMatchObject({ code: "FORBIDDEN" });
-    expect((await service.getAdminSettings(admin)).shop_name).toBe("Twinkle Heart");
+    await expect(
+      service.update(customer, { shop_name: "Wrong" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect((await service.getAdminSettings(admin)).shop_name).toBe(
+      "Twinkle Heart",
+    );
   });
 
   it("rejects invalid settings without partial changes", async () => {
@@ -69,7 +87,9 @@ describe("SettingsService", () => {
         chatbot_match_threshold: 2,
       }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
-    expect((await service.getAdminSettings(admin)).shop_name).toBe("Twinkle Heart");
+    expect((await service.getAdminSettings(admin)).shop_name).toBe(
+      "Twinkle Heart",
+    );
   });
 
   it("returns only explicitly public values to storefront consumers", async () => {

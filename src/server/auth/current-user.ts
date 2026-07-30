@@ -37,7 +37,11 @@ export function requireUser(user: PublicUser | undefined): PublicUser {
 export function requireAdmin(user: PublicUser | undefined): PublicUser {
   const authenticated = requireUser(user);
   if (authenticated.role !== "ADMIN") {
-    throw new AuthError("FORBIDDEN", "Bạn không có quyền thực hiện thao tác này.", 403);
+    throw new AuthError(
+      "FORBIDDEN",
+      "Bạn không có quyền thực hiện thao tác này.",
+      403,
+    );
   }
   return authenticated;
 }

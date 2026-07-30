@@ -14,5 +14,8 @@ export default defineConfig({
     environment: "jsdom",
     include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["./vitest.setup.ts"],
+    maxWorkers: 4,
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
   },
 });

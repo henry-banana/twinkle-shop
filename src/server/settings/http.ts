@@ -8,7 +8,9 @@ import { SettingsService } from "./service";
 export async function handlePublicSettingsRequest(db: PgliteAppDatabase) {
   try {
     return json(
-      apiSuccess({ settings: await new SettingsService(db).getPublicSettings() }),
+      apiSuccess({
+        settings: await new SettingsService(db).getPublicSettings(),
+      }),
     );
   } catch (error: unknown) {
     return errorResponse(error);
@@ -39,14 +41,21 @@ export async function handleAdminSettingsRequest(
     const actor = await getCurrentUser(request, db);
     const service = new SettingsService(db);
     if (request.method === "GET") {
-      return json(apiSuccess({ settings: await service.getAdminSettings(actor) }));
+      return json(
+        apiSuccess({ settings: await service.getAdminSettings(actor) }),
+      );
     }
     if (request.method === "PATCH") {
       return json(
-        apiSuccess({ settings: await service.update(actor, await readJson(request)) }),
+        apiSuccess({
+          settings: await service.update(actor, await readJson(request)),
+        }),
       );
     }
-    return json(apiFailure("METHOD_NOT_ALLOWED", "Phương thức không được hỗ trợ."), 405);
+    return json(
+      apiFailure("METHOD_NOT_ALLOWED", "Phương thức không được hỗ trợ."),
+      405,
+    );
   } catch (error: unknown) {
     return errorResponse(error);
   }
