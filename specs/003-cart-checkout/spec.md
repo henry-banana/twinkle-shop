@@ -83,7 +83,7 @@ A customer submits once, sees an honest submitting state, cannot submit while a 
 
 **Why this priority**: The final purchase action must prevent accidental duplicates and never imply success before authoritative order creation.
 
-**Independent Test**: Use a stubbed order authority and upload dependency to exercise duplicate clicks, slow requests, successful creation, validation failure, provider failure, and retry while observing client-state preservation.
+**Independent Test**: With order-creation and upload outcomes available through their defined dependencies, exercise duplicate clicks, slow requests, successful creation, validation failure, storage failure, and retry while observing client-state preservation and authoritative handoff.
 
 **Acceptance Scenarios**:
 

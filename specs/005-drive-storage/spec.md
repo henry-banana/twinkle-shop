@@ -83,7 +83,7 @@ Developers and automated tests use storage implementations that honor the same b
 
 **Why this priority**: The MVP must be testable locally yet never silently replace production storage with local files.
 
-**Independent Test**: Run the storage contract against an in-memory test implementation and local development implementation, then evaluate production readiness with complete and missing Google credentials/folders.
+**Independent Test**: Select each supported storage provider in its permitted environment and verify equivalent upload, retrieval policy, validation, metadata, and cleanup outcomes, then evaluate production readiness with complete and missing Google credentials/folders.
 
 **Acceptance Scenarios**:
 
@@ -113,6 +113,7 @@ Developers and automated tests use storage implementations that honor the same b
 - **FR-IMG-004 Private image access**: Payment proofs MUST NOT use public “anyone with link” permission. Retrieval MUST verify `ADMIN` server-side and mediate provider access so the browser receives only required content or a short-lived authorized representation. Identifier changes MUST NOT let a customer retrieve another customer's proof.
 - **FR-IMG-005 Upload failure recovery**: Upload failure MUST produce a clear failure state, preserve selected-file information where possible, provide retry, and leave the rest of checkout unchanged.
 - **FR-IMG-006 Image deletion**: Product-image removal MUST safely update the database relationship before provider deletion; provider cleanup failure MUST be logged without breaking administration. Order-linked payment proofs MUST NOT be deletable through normal admin actions.
+- **SEC-006 File upload safety**: The system MUST reject disallowed MIME types and oversized files. Original filenames MUST NOT be used directly as trusted storage paths.
 - **STR-001 Provider abstraction**: Product, checkout, and order behavior MUST depend on provider-neutral storage capabilities for public upload, private upload, deletion, and authorized private retrieval; provider-specific credentials and behavior MUST remain isolated.
 - **STR-002 Public image policy**: Public product images MUST be available read-only for storefront delivery and MUST expose no write permission or provider credential.
 - **STR-003 Proof ownership and lifecycle**: Temporary proofs MUST be associated with their uploader, may be linked to at most one authorized order, may be removed while unlinked by an authorized actor, and become protected from ordinary deletion once linked.
@@ -137,7 +138,7 @@ Developers and automated tests use storage implementations that honor the same b
 - **SC-004**: Admin proof retrieval succeeds for authorized fixtures, while visitor/customer/guessed-ID attempts return zero proof bytes and zero provider locations.
 - **SC-005**: Provider-success/metadata-failure tests attempt compensating deletion in 100% of cases and never report upload success.
 - **SC-006**: Order-linked proof deletion is denied in 100% of ordinary removal tests; authorized unlinked proof removal deletes both metadata and provider object where available.
-- **SC-007**: The complete storage contract passes against the in-memory test implementation and configured local development implementation.
+- **SC-007**: Every supported storage provider satisfies the same observable upload, visibility, authorized retrieval, metadata, deletion, and cleanup outcomes, so changing the selected provider requires zero changes to catalog, checkout, or order behavior.
 - **SC-008**: Production readiness with any required Google value missing fails before uploads are served, with zero fallback to local storage and zero secret values in diagnostics.
 
 ## Assumptions and Dependencies
@@ -154,4 +155,4 @@ Developers and automated tests use storage implementations that honor the same b
 
 | Source IDs covered | Ownership | Dependencies |
 |---|---|---|
-| `FR-IMG-001`–`FR-IMG-006`; image data sections 8.5–8.6; upload endpoint equivalence; transfer-proof acceptance 12.4; provider abstraction/setup requirements | This spec solely owns storage-provider behavior, public/private policy, file validation at default 4 MB, Image Asset metadata, authorized private access, adapter contract, deletion/cleanup, and provider readiness. | Feature 002 owns Product Image relationships. Feature 003 owns UI. Feature 004 owns order linking/review business rules. Feature 008 verifies integration. |
+| `FR-IMG-001`–`FR-IMG-006`; `SEC-006`; image data sections 8.5–8.6; upload endpoint equivalence; transfer-proof acceptance 12.4; provider abstraction/setup requirements | This spec solely owns storage-provider behavior, public/private policy, upload safety and file validation at default 4 MB, Image Asset metadata, authorized private access, provider interchangeability, deletion/cleanup, and provider readiness. | Feature 001 owns maximum-size settings. Feature 002 owns Product Image relationships. Feature 003 owns UI. Feature 004 owns order linking/review business rules. Feature 008 verifies integration. |

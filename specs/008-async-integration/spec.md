@@ -176,11 +176,11 @@ A developer or operator can repeat local setup, migrations, demo initialization,
 - **SC-002**: All create/update/auth/checkout/upload controls prevent repeated activation while pending and show server-confirmed success only.
 - **SC-003**: Upload integration passes every state from empty through removal, rejects over-4-MB default files, and preserves checkout data for every upload/removal failure fixture.
 - **SC-004**: Checkout and chatbot failure/timeout tests preserve user context, restore usable controls, and never confuse technical error with success or fallback.
-- **SC-005**: Core customer end-to-end journeys complete with keyboard only at 360 px without uncontrolled horizontal overflow; automated accessibility smoke checks report zero critical violations on targeted pages.
-- **SC-006**: All direct cross-role/cross-owner access tests are denied, all malicious server-input fixtures are rejected, and scans find zero secrets, sensitive values, raw proof content, or stack traces.
-- **SC-007**: Abuse tests reach a predictable limited response for each of the four protected action classes and recover according to the documented policy.
-- **SC-008**: The complete core end-to-end scenario set passes, including exact-one order and failure isolation, after full unit/integration/production-build gates succeed.
-- **SC-009**: Clean local setup and repeatable migration/seed complete from the maintained instructions; production readiness with missing credentials fails closed, while complete configuration produces one deployable application and successful smoke checks.
+- **SC-005**: Core customer journeys are completable with keyboard only at 360 px without uncontrolled horizontal overflow, and targeted pages expose no critical accessibility barrier during release verification.
+- **SC-006**: Direct cross-role and cross-owner access is denied, malicious server input is rejected, and representative responses/browser content/logs expose zero secrets, sensitive values, raw proof content, or stack traces.
+- **SC-007**: Each of the four abuse-protected action classes reaches a predictable limited response under excessive use and becomes available again according to the communicated policy.
+- **SC-008**: Before release, every required core journey produces its specified observable result, including exact-one order creation, failure isolation, ownership protection, admin processing, chatbot outcomes, refresh persistence, and 360 px usability.
+- **SC-009**: A new operator following maintained setup information can reach a usable sample storefront and repeat the preparation safely; incomplete production configuration fails closed, while complete configuration yields one deployable application whose core customer/admin journeys use the configured persistent services.
 
 ## Assumptions and Dependencies
 

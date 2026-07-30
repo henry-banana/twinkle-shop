@@ -95,6 +95,24 @@ For a bank-transfer order, an admin privately views the linked proof and marks i
 3. **Given** a cash-on-delivery order, **When** detail is viewed, **Then** proof state remains `NOT_REQUIRED` and proof-review actions are unavailable.
 4. **Given** a non-admin requests private proof content, **When** access is evaluated, **Then** the content is not returned.
 
+---
+
+### User Story 6 - Customer Replaces a Rejected Proof (Priority: P2)
+
+A customer whose bank-transfer proof was rejected uploads a replacement for that same owned order. The replacement is verified as owned, private, ready, and unlinked elsewhere before atomically replacing the order's proof reference and returning proof state to `UPLOADED`; the order status does not change automatically.
+
+**Why this priority**: Re-upload provides a safe recovery path for a rejected transfer without conflating payment review with fulfillment status.
+
+**Independent Test**: For a customer-owned bank-transfer order in `REJECTED` proof state, submit a valid replacement and verify relinking and `REJECTED -> UPLOADED`; then attempt another customer's, already-linked, invalid-category, and non-ready assets and verify no change.
+
+**Acceptance Scenarios**:
+
+1. **Given** a customer owns a bank-transfer order whose proof state is `REJECTED` and owns a new ready private proof, **When** replacement succeeds, **Then** the new proof is linked, the former proof is no longer the active reference, and proof state transitions to `UPLOADED`.
+2. **Given** proof replacement succeeds, **When** the order is read, **Then** its order status is unchanged and the replacement awaits a new admin review.
+3. **Given** the replacement asset belongs to another user, is public/product imagery, is incomplete, or is linked to another order, **When** replacement is requested, **Then** the request is denied and the current proof reference and `REJECTED` state remain unchanged.
+4. **Given** a customer attempts replacement for another customer's order or for a proof not in `REJECTED`, **When** ownership/state validation runs, **Then** no order or proof relationship changes.
+5. **Given** an admin opens the order after a successful replacement, **When** proof review is displayed, **Then** the newly linked `UPLOADED` proof is available for accept/reject review without an automatic order-status transition.
+
 ### Edge Cases
 
 - An order code collision is resolved without committing duplicate or partial orders.
@@ -106,6 +124,8 @@ For a bank-transfer order, an admin privately views the linked proof and marks i
 - Concurrent admin status changes allow only a valid current-state transition; each committed transition records the true previous state.
 - `COMPLETED` and `CANCELLED` are terminal; no later ordinary transition is accepted.
 - Orders and order-linked proofs cannot be physically deleted through normal admin actions.
+- Two replacement requests race for one rejected proof; at most one current proof link wins, and the losing request cannot orphan an asset without a cleanup outcome.
+- Replacement persistence fails after validation; the former proof reference and `REJECTED` state remain intact, and the unlinked new asset remains removable/eligible for cleanup.
 - Analytics failure after a committed order never converts the order result to failure.
 
 ## Requirements *(mandatory)*
@@ -117,15 +137,16 @@ For a bank-transfer order, an admin privately views the linked proof and marks i
 - **FR-CHK-007 Successful order**: Successful creation MUST commit the order, all order-item snapshots, applicable proof link, and initial status/history as one complete result; save the initial status; attempt an `order_created` analytics event; and return an order code and server-calculated summary so Feature 003 can clear the cart and show success.
 - **FR-CHK-008 Failed order**: Failed creation MUST return a clear retryable or corrective error, MUST NOT report success or clear client state, and MUST cause an uploaded orphan proof to be removed immediately or marked for cleanup through Feature 005.
 - **FR-ORD-001 Order statuses**: The only MVP order statuses are `PENDING_CONFIRMATION`, `CONFIRMED`, `PREPARING`, `SHIPPING`, `COMPLETED`, and `CANCELLED`. Initial status MUST be `PENDING_CONFIRMATION`. Allowed transitions are `PENDING_CONFIRMATION` to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `SHIPPING` or `CANCELLED`; and `SHIPPING` to `COMPLETED`. `COMPLETED` and `CANCELLED` are terminal.
-- **FR-ORD-002 Payment-proof review**: Bank-transfer proof MUST begin unverified as `UPLOADED`; admin MUST be able to view it privately and mark it `ACCEPTED` or `REJECTED`; rejection MAY retain an internal note; and customers MUST see a simple proof state. The exact proof states are `NOT_REQUIRED`, `UPLOADED`, `ACCEPTED`, and `REJECTED`.
+- **FR-ORD-002 Payment-proof review**: Bank-transfer proof MUST begin unverified as `UPLOADED`; admin MUST be able to view it privately and mark it `ACCEPTED` or `REJECTED`; rejection MAY retain an internal note; and customers MUST see a simple proof state. The exact proof states are `NOT_REQUIRED`, `UPLOADED`, `ACCEPTED`, and `REJECTED`. A customer MAY replace a rejected proof for their own bank-transfer order; successful ownership/readiness validation and atomic relinking MUST produce the explicit transition `REJECTED -> UPLOADED`, make the replacement available for renewed admin review, and MUST NOT change order status automatically.
 - **FR-ORD-003 Customer order history**: Customers MUST view only their own order summaries, each showing order code, creation time, total, payment method, and current status.
 - **FR-ORD-004 Order detail**: Customer detail MUST show order code, created date, current status, product lines, selected variants, captured quantity and unit price, subtotal, shipping fee, total, recipient/delivery information, payment method, and proof state.
 - **FR-ORD-005 Order status history**: Every successful admin status change MUST atomically record order ID, previous status, new status, admin ID, optional note, and timestamp.
 - **FR-ORD-006 Order deletion**: Orders MUST NOT be physically deleted through the MVP admin UI. Test orders are handled outside ordinary UI deletion by cancellation or controlled test marking.
 - **FR-ADM-ORD-001 Order list**: Admin order listing MUST use pagination; search order code, customer email, customer name, or phone; filter by exact order status and payment method; and sort newest first by default.
-- **FR-ADM-ORD-002 Order detail actions**: Admin MUST be able to inspect customer/delivery data, item lines and totals, view private proof for transfer orders, update status, add an internal status note, and accept or reject proof.
+- **FR-ADM-ORD-002 Order detail actions**: Admin MUST be able to inspect customer/delivery data, item lines and totals, view private proof for transfer orders, update status, add an internal status note, and accept or reject proof. After customer replacement, admin review MUST target the newly linked `UPLOADED` proof.
 - **FR-ADM-ORD-003 Safe updates**: Status controls MUST disable while saving, prevent duplicate submissions, show server-confirmed success, and restore the previous visible state on failure.
-- **FR-ORDER-001 Trusted ownership**: Every customer list/detail request MUST be scoped by authenticated customer identity. Every admin order/proof action MUST verify `ADMIN` on the server.
+- **FR-ORDER-001 Trusted ownership**: Every customer list/detail and rejected-proof replacement request MUST be scoped by authenticated customer identity. Replacement MUST accept only an asset owned by that customer, private payment-proof category, completely stored, and not linked to another order. Every admin order/proof action MUST verify `ADMIN` on the server.
+- **SEC-005 Price trust boundary**: The server MUST never trust product price, shipping fee, subtotal, or total supplied by the browser; current trusted catalog and setting values determine persisted amounts.
 - **FR-ORDER-002 Transaction consistency**: Order, item snapshots, proof link, and initial status history MUST commit atomically or not at all. Money MUST be integer VND; timestamps MUST be stored in UTC and displayed in Vietnamese local time.
 - **FR-ORDER-003 Nonblocking analytics**: Order creation MUST attempt required analytics but an analytics write failure MUST NOT block or roll back an otherwise successful order.
 
@@ -147,8 +168,9 @@ For a bank-transfer order, an admin privately views the linked proof and marks i
 - **SC-004**: Injected failures at each transaction stage leave zero partial orders, items, proof links, or initial histories.
 - **SC-005**: Cross-customer order list/detail access and non-admin order/proof administration are denied in 100% of authorization tests.
 - **SC-006**: 100% of status fixtures use only the six exact statuses, begin at `PENDING_CONFIRMATION`, reject invalid/terminal transitions, and create one history record per successful change.
-- **SC-007**: Proof review uses only the four exact proof states and never changes order status implicitly.
+- **SC-007**: Proof review uses only the four exact proof states; every valid rejected-proof replacement produces `REJECTED -> UPLOADED`, relinks only an eligible customer-owned asset, and changes zero order statuses implicitly.
 - **SC-008**: An analytics-write failure leaves a committed order successful and retrievable in every isolation scenario.
+- **SC-009**: Invalid cross-owner, wrong-category, incomplete, already-linked, or wrong-state replacement attempts change zero proof references and zero proof/order statuses.
 
 ## Assumptions and Dependencies
 
@@ -164,4 +186,4 @@ For a bank-transfer order, an admin privately views the linked proof and marks i
 
 | Source IDs covered | Ownership | Dependencies |
 |---|---|---|
-| `FR-CHK-005`–`FR-CHK-008`; `FR-ORD-001`–`FR-ORD-006`; `FR-ADM-ORD-001`–`FR-ADM-ORD-003`; order data sections 8.7–8.9; order creation/customer/admin acceptance criteria 12.3, 12.6, 12.7 | This spec solely owns trusted order calculation and persistence, idempotency, ownership-protected history/detail, status rules/history, proof review state, and admin order behavior. | Features 001/002 provide identity/catalog/settings. Feature 003 owns presentation. Feature 005 owns storage access/cleanup. Feature 007 owns analytics. Feature 008 verifies integration. |
+| `FR-CHK-005`–`FR-CHK-008`; `FR-ORD-001`–`FR-ORD-006`; `FR-ADM-ORD-001`–`FR-ADM-ORD-003`; `SEC-005`; order data sections 8.7–8.9; order creation/customer/admin acceptance criteria 12.3, 12.6, 12.7 | This spec solely owns trusted order calculation and persistence, price trust boundary, idempotency, ownership-protected history/detail, status rules/history, proof review and rejected-proof replacement/relink state, and admin order behavior. | Features 001/002 provide identity/catalog/settings. Feature 003 owns presentation. Feature 005 owns storage access/cleanup. Feature 007 owns analytics. Feature 008 verifies integration. |
