@@ -40,4 +40,17 @@ describe("server environment policy", () => {
       }),
     ).toThrow(/Google Drive variables/i);
   });
+  it("requires separate Drive folders for public products and private proofs", () => {
+    expect(() =>
+      parseServerEnv({
+        ...localEnv,
+        STORAGE_ADAPTER: "google-drive",
+        GOOGLE_CLIENT_ID: "client",
+        GOOGLE_CLIENT_SECRET: "secret",
+        GOOGLE_REFRESH_TOKEN: "refresh",
+        GOOGLE_PRODUCT_IMAGE_FOLDER_ID: "same-folder",
+        GOOGLE_PAYMENT_PROOF_FOLDER_ID: "same-folder",
+      }),
+    ).toThrow(/separate Google Drive folders/i);
+  });
 });

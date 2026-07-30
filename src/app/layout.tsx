@@ -27,7 +27,18 @@ export default function RootLayout({
       lang="vi"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {process.env.NODE_ENV !== "production" && (
+          <div
+            className="bg-amber-100 px-4 py-2 text-center text-xs font-bold text-amber-950"
+            role="status"
+          >
+            Chế độ phát triển: đang dùng PGlite và local storage, không phải
+            Neon/Google Drive thật.
+          </div>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

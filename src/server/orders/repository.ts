@@ -12,6 +12,7 @@ import type { PgliteAppDatabase } from "@/db/client";
 import {
   orderItems,
   orderPaymentProofRevisions,
+  orderPaymentProofReviews,
   orders,
   orderStatusHistory,
   users,
@@ -32,13 +33,24 @@ export class OrderRepository {
       .limit(1);
     return order;
   }
-  listForUser(userId: string) {
-    return this.db
-      .select()
-      .from(orders)
-      .where(eq(orders.userId, userId))
-      .orderBy(desc(orders.createdAt))
-      .limit(100);
+  async listForUser(
+    userId: string,
+    filters: { page?: number; pageSize?: number } = {},
+  ) {
+    const pageSize = Math.min(Math.max(filters.pageSize ?? 24, 1), 100);
+    const page = Math.max(filters.page ?? 1, 1);
+    const predicate = eq(orders.userId, userId);
+    const [items, [totalRow]] = await Promise.all([
+      this.db
+        .select()
+        .from(orders)
+        .where(predicate)
+        .orderBy(desc(orders.createdAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      this.db.select({ total: count() }).from(orders).where(predicate),
+    ]);
+    return { items, total: totalRow.total, page, pageSize };
   }
   async listAll(filters?: {
     q?: string;
@@ -115,7 +127,7 @@ export class OrderRepository {
       .where(eq(orders.id, id))
       .limit(1);
     if (!order) return undefined;
-    const [items, history, proofRevisions] = await Promise.all([
+    const [items, history, proofRevisions, proofReviews] = await Promise.all([
       this.db.select().from(orderItems).where(eq(orderItems.orderId, id)),
       this.db
         .select()
@@ -127,7 +139,12 @@ export class OrderRepository {
         .from(orderPaymentProofRevisions)
         .where(eq(orderPaymentProofRevisions.orderId, id))
         .orderBy(desc(orderPaymentProofRevisions.createdAt)),
+      this.db
+        .select()
+        .from(orderPaymentProofReviews)
+        .where(eq(orderPaymentProofReviews.orderId, id))
+        .orderBy(desc(orderPaymentProofReviews.createdAt)),
     ]);
-    return { ...order, items, history, proofRevisions };
+    return { ...order, items, history, proofRevisions, proofReviews };
   }
 }

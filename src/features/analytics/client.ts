@@ -4,12 +4,6 @@ export function trackEvent(
   data: Record<string, unknown> = {},
 ) {
   try {
-    const key = "twinkle-analytics-session";
-    let sessionId = sessionStorage.getItem(key);
-    if (!sessionId) {
-      sessionId = crypto.randomUUID();
-      sessionStorage.setItem(key, sessionId);
-    }
     void fetch("/api/analytics/events", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -17,8 +11,6 @@ export function trackEvent(
       body: JSON.stringify({
         eventId: crypto.randomUUID(),
         eventName,
-        sessionId,
-        path: location.pathname,
         ...data,
       }),
     }).catch(() => undefined);

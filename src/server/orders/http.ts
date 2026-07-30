@@ -8,8 +8,23 @@ export async function handleOrders(request: Request, db: PgliteAppDatabase) {
   try {
     const actor = await getCurrentUser(request, db);
     const service = new OrderService(db);
-    if (request.method === "GET")
-      return json(apiSuccess({ orders: await service.listMine(actor) }));
+    if (request.method === "GET") {
+      const url = new URL(request.url);
+      const result = await service.listMine(
+        actor,
+        Number(url.searchParams.get("page") ?? 1),
+      );
+      return json(
+        apiSuccess({
+          orders: result.items,
+          pagination: {
+            page: result.page,
+            pageSize: result.pageSize,
+            total: result.total,
+          },
+        }),
+      );
+    }
     const result = await service.create(actor, await readJson(request));
     return json(apiSuccess(result), result.replayed ? 200 : 201);
   } catch (error) {

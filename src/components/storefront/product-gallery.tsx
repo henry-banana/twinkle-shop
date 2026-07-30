@@ -12,6 +12,9 @@ export function ProductGallery({
 }) {
   const [selectedId, setSelectedId] = useState(images[0]?.id);
   const [failed, setFailed] = useState(false);
+  const [failedThumbnails, setFailedThumbnails] = useState<Set<string>>(
+    new Set(),
+  );
   const selected = images.find((image) => image.id === selectedId) ?? images[0];
   return (
     <div className="space-y-3">
@@ -48,13 +51,27 @@ export function ProductGallery({
                 setFailed(false);
               }}
             >
-              <Image
-                src={image.url}
-                alt={image.altText || `${name} - ảnh phụ`}
-                fill
-                unoptimized
-                className="object-cover"
-              />
+              {failedThumbnails.has(image.id) ? (
+                <span
+                  className="flex h-full items-center justify-center text-2xl"
+                  aria-label={`Không tải được ${image.altText || `${name} - ảnh phụ`}`}
+                >
+                  🧶
+                </span>
+              ) : (
+                <Image
+                  src={image.url}
+                  alt={image.altText || `${name} - ảnh phụ`}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                  onError={() =>
+                    setFailedThumbnails((current) =>
+                      new Set(current).add(image.id),
+                    )
+                  }
+                />
+              )}
             </button>
           ))}
         </div>

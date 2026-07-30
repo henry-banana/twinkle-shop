@@ -46,6 +46,8 @@ export class ProductRepository {
     filters: {
       category?: string;
       bestseller?: boolean;
+      page?: number;
+      pageSize?: number;
     } = {},
   ): Promise<PublicProduct[]> {
     const conditions = [
@@ -55,6 +57,8 @@ export class ProductRepository {
     if (filters.category)
       conditions.push(eq(productCategories.slug, filters.category));
     if (filters.bestseller) conditions.push(eq(products.isBestSeller, true));
+    const pageSize = Math.min(Math.max(filters.pageSize ?? 24, 1), 24);
+    const page = Math.max(filters.page ?? 1, 1);
 
     const rows = await this.db
       .select({
@@ -79,7 +83,9 @@ export class ProductRepository {
         eq(products.categoryId, productCategories.id),
       )
       .where(and(...conditions))
-      .orderBy(asc(products.createdAt), asc(products.name));
+      .orderBy(asc(products.createdAt), asc(products.name))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
 
     return Promise.all(rows.map((row) => this.withActiveVariants(row)));
   }
@@ -120,7 +126,9 @@ export class ProductRepository {
     return row ? this.withActiveVariants(row) : undefined;
   }
 
-  listAdminProducts() {
+  listAdminProducts(filters: { page?: number; pageSize?: number } = {}) {
+    const pageSize = Math.min(Math.max(filters.pageSize ?? 20, 1), 100);
+    const page = Math.max(filters.page ?? 1, 1);
     return this.db
       .select({ product: products, category: productCategories })
       .from(products)
@@ -129,7 +137,8 @@ export class ProductRepository {
         eq(products.categoryId, productCategories.id),
       )
       .orderBy(asc(products.name))
-      .limit(100);
+      .limit(pageSize)
+      .offset((page - 1) * pageSize);
   }
 
   async findProductForWrite(id: string) {
@@ -154,6 +163,7 @@ export class ProductRepository {
         .select({
           id: productImages.id,
           imageAssetId: productImages.imageAssetId,
+          variantId: productImages.variantId,
           altText: productImages.altText,
           isPrimary: productImages.isPrimary,
           sortOrder: productImages.sortOrder,

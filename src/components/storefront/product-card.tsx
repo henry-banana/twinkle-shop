@@ -9,7 +9,12 @@ import { availabilityLabel, formatVnd } from "./format";
 
 export function ProductCard({ product }: { product: PublicProduct }) {
   const [imageFailed, setImageFailed] = useState(false);
-  const imageUrl = imageFailed ? null : product.legacyImageUrl;
+  const managedImage =
+    product.images.find((image) => image.isPrimary) ?? product.images[0];
+  const imageUrl = imageFailed
+    ? null
+    : (managedImage?.url ?? product.legacyImageUrl);
+  const imageAlt = managedImage?.altText || product.name;
   const lowestPrice = Math.min(
     product.basePrice,
     ...product.variants.flatMap((variant) =>
@@ -24,7 +29,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
           {imageUrl ? (
             <Image
               src={imageUrl}
-              alt={product.name}
+              alt={imageAlt}
               fill
               unoptimized
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

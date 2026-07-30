@@ -1,4 +1,5 @@
 import { AuthError } from "@/server/auth/service";
+import { createHash } from "node:crypto";
 
 type Bucket = { count: number; resetAt: number };
 const rateLimitGlobal = globalThis as typeof globalThis & {
@@ -7,10 +8,32 @@ const rateLimitGlobal = globalThis as typeof globalThis & {
 const buckets = (rateLimitGlobal.__twinkleRateLimits ??= new Map());
 
 export function requestIdentity(request: Request) {
-  return (
+  const address =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
-    "local"
+    "local";
+  return createHash("sha256").update(address).digest("hex");
+}
+
+const policies = {
+  login: { maximum: 5, windowMs: 15 * 60_000 },
+  register: { maximum: 5, windowMs: 60 * 60_000 },
+  orders: { maximum: 5, windowMs: 10 * 60_000 },
+} as const;
+
+export function enforceRateLimitPolicy(
+  policy: keyof typeof policies,
+  identity: string,
+) {
+  const { maximum, windowMs } = policies[policy];
+  enforceRateLimit(`${policy}:${identity}`, maximum, windowMs);
+}
+
+export function enforceChatbotRateLimit(request: Request, sessionId: string) {
+  enforceRateLimit(
+    `chatbot:${requestIdentity(request)}:${sessionId}`,
+    30,
+    60_000,
   );
 }
 

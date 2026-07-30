@@ -51,6 +51,9 @@ export async function seedChatbot(db: PgliteAppDatabase) {
         ...entry,
         normalizedQuestion: normalizeQuestion(entry.canonicalQuestion)
           .unaccented,
+        normalizedAlternatives: entry.alternatives.map(
+          (value) => normalizeQuestion(value).unaccented,
+        ),
       })
       .onConflictDoUpdate({
         target: chatbotKnowledge.intentKey,
@@ -58,6 +61,9 @@ export async function seedChatbot(db: PgliteAppDatabase) {
           ...entry,
           normalizedQuestion: normalizeQuestion(entry.canonicalQuestion)
             .unaccented,
+          normalizedAlternatives: entry.alternatives.map(
+            (value) => normalizeQuestion(value).unaccented,
+          ),
           isActive: true,
           updatedAt: new Date(),
         },

@@ -33,4 +33,28 @@ describe("ProductGrid", () => {
       screen.getByRole("img", { name: "Chưa có ảnh cho Nơ đan len" }),
     ).toBeInTheDocument();
   });
+  it("uses the managed primary product image before the legacy fallback", () => {
+    render(
+      <ProductGrid
+        products={[
+          {
+            ...product,
+            legacyImageUrl: "/legacy.png",
+            images: [
+              {
+                id: "image-1",
+                url: "/api/assets/managed",
+                altText: "Nơ hồng thủ công",
+                isPrimary: true,
+                sortOrder: 0,
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByRole("img", { name: "Nơ hồng thủ công" }),
+    ).toHaveAttribute("src", expect.stringContaining("/api/assets/managed"));
+  });
 });

@@ -33,6 +33,10 @@ export const paymentProofStatus = pgEnum("payment_proof_status", [
   "ACCEPTED",
   "REJECTED",
 ]);
+export const paymentProofReviewResult = pgEnum("payment_proof_review_result", [
+  "ACCEPTED",
+  "REJECTED",
+]);
 
 export const orders = pgTable(
   "orders",
@@ -121,6 +125,31 @@ export const orderPaymentProofRevisions = pgTable(
   (table) => [
     uniqueIndex("order_proof_revisions_asset_idx").on(table.assetId),
     index("order_proof_revisions_order_idx").on(table.orderId, table.createdAt),
+  ],
+);
+
+export const orderPaymentProofReviews = pgTable(
+  "order_payment_proof_reviews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    proofRevisionId: uuid("proof_revision_id")
+      .notNull()
+      .references(() => orderPaymentProofRevisions.id),
+    reviewedByUserId: uuid("reviewed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    result: paymentProofReviewResult("result").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("order_proof_reviews_revision_idx").on(table.proofRevisionId),
+    index("order_proof_reviews_order_idx").on(table.orderId, table.createdAt),
   ],
 );
 

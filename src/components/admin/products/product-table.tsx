@@ -16,6 +16,8 @@ export function ProductTable({ rows }: { rows: Row[] }) {
             <th className="p-4">Danh mục</th>
             <th className="p-4">Giá</th>
             <th className="p-4">Trạng thái</th>
+            <th className="p-4">Tình trạng</th>
+            <th className="p-4">Cập nhật</th>
             <th className="p-4">Thao tác</th>
           </tr>
         </thead>
@@ -29,6 +31,12 @@ export function ProductTable({ rows }: { rows: Row[] }) {
               <td className="p-4">{category.name}</td>
               <td className="p-4">{formatVnd(product.basePrice)}</td>
               <td className="p-4">{product.isActive ? "Đang bán" : "Đã ẩn"}</td>
+              <td className="p-4">{product.availabilityStatus}</td>
+              <td className="p-4">
+                {product.updatedAt.toLocaleString("vi-VN", {
+                  timeZone: "Asia/Ho_Chi_Minh",
+                })}
+              </td>
               <td className="p-4">
                 <ProductActions id={product.id} name={product.name} />
               </td>

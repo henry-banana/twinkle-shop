@@ -4,14 +4,21 @@ import type { ProductCategory } from "@/db/schema";
 export function CategoryFilter({
   categories,
   selected,
+  bestseller = false,
 }: {
   categories: ProductCategory[];
   selected?: string;
+  bestseller?: boolean;
 }) {
+  const hrefFor = (category?: string) =>
+    `/shop?${new URLSearchParams({
+      ...(category ? { category } : {}),
+      ...(bestseller ? { bestseller: "true" } : {}),
+    })}`;
   return (
     <nav aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
       <Link
-        href="/shop"
+        href={hrefFor()}
         aria-current={!selected ? "page" : undefined}
         className={`rounded-full border px-4 py-2 text-sm font-semibold ${!selected ? "border-[var(--pink-dark)] bg-[var(--pink-dark)] text-white" : "border-pink-200 bg-white"}`}
       >
@@ -20,7 +27,7 @@ export function CategoryFilter({
       {categories.map((category) => (
         <Link
           key={category.id}
-          href={`/shop?category=${category.slug}`}
+          href={hrefFor(category.slug)}
           aria-current={selected === category.slug ? "page" : undefined}
           className={`rounded-full border px-4 py-2 text-sm font-semibold ${selected === category.slug ? "border-[var(--pink-dark)] bg-[var(--pink-dark)] text-white" : "border-pink-200 bg-white"}`}
         >

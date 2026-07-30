@@ -61,7 +61,7 @@ export function ChatWidget() {
     setQuestion("");
     setSending(true);
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    const timeout = window.setTimeout(() => controller.abort(), 4_000);
     try {
       const response = await fetch("/api/chatbot/query", {
         method: "POST",

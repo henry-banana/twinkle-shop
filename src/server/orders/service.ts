@@ -6,6 +6,7 @@ import {
   imageAssets,
   orderItems,
   orderPaymentProofRevisions,
+  orderPaymentProofReviews,
   orderStatusHistory,
   orders,
   products,
@@ -17,7 +18,11 @@ import { AuthError } from "@/server/auth/service";
 import type { PublicUser } from "@/server/auth/user-repository";
 import { SettingsService } from "@/server/settings/service";
 import { OrderRepository } from "./repository";
-import { recordAnalyticsEvent } from "@/server/analytics/writer";
+import {
+  recordAnalyticsEvent,
+  settleAnalyticsOperation,
+} from "@/server/analytics/writer";
+import { enforceRateLimitPolicy } from "@/server/rate-limit";
 
 function validationError(error: {
   issues: Array<{ path: PropertyKey[]; message: string }>;
@@ -54,6 +59,7 @@ export class OrderService {
 
   async create(actor: PublicUser | undefined, input: unknown) {
     const user = requireUser(actor);
+    enforceRateLimitPolicy("orders", user.id);
     const parsed = checkoutSchema.safeParse(input);
     if (!parsed.success) throw validationError(parsed.error);
     const existing = await this.repository.findByIdempotency(
@@ -255,17 +261,13 @@ export class OrderService {
           });
         return created;
       });
-      await recordAnalyticsEvent(this.db, {
-        eventName: "order_created",
-        userId: user.id,
-        orderId: order.id,
-        metadata: {
-          deliveryMethod: order.deliveryMethod,
-          paymentMethod: order.paymentMethod,
-          itemCount: resolved.length,
-          total: order.total,
-        },
-      });
+      await settleAnalyticsOperation(
+        recordAnalyticsEvent(this.db, {
+          eventName: "order_created",
+          userId: user.id,
+          orderId: order.id,
+        }),
+      );
       return { order, replayed: false };
     } catch (error) {
       const replay = await this.repository.findByIdempotency(
@@ -273,10 +275,12 @@ export class OrderService {
         parsed.data.idempotencyKey,
       );
       if (replay) return { order: replay, replayed: true };
-      await this.recordCreationFailure(
-        user.id,
-        parsed.data.idempotencyKey,
-        error instanceof AuthError ? error.code : "INTERNAL_ERROR",
+      await settleAnalyticsOperation(
+        this.recordCreationFailure(
+          user.id,
+          parsed.data.idempotencyKey,
+          error instanceof AuthError ? error.code : "INTERNAL_ERROR",
+        ),
       );
       throw error;
     }
@@ -303,12 +307,12 @@ export class OrderService {
       eventName: "order_creation_failed",
       userId,
       sessionId: idempotencyKey,
-      metadata: { errorCode },
+      metadata: { reason: errorCode },
     });
   }
 
-  async listMine(actor: PublicUser | undefined) {
-    return this.repository.listForUser(requireUser(actor).id);
+  async listMine(actor: PublicUser | undefined, page = 1) {
+    return this.repository.listForUser(requireUser(actor).id, { page });
   }
   async getMine(actor: PublicUser | undefined, code: string) {
     const user = requireUser(actor);
@@ -413,7 +417,7 @@ export class OrderService {
     accepted: boolean,
     note?: string,
   ) {
-    requireAdmin(actor);
+    const admin = requireAdmin(actor);
     const [current] = await this.db
       .select()
       .from(orders)
@@ -450,21 +454,31 @@ export class OrderService {
           "Ảnh thanh toán vừa được duyệt. Vui lòng tải lại.",
           409,
         );
-      await tx
-        .update(orderPaymentProofRevisions)
-        .set({
-          status: accepted ? "ACCEPTED" : "REJECTED",
-          note: note?.trim().slice(0, 500) || null,
-          reviewedByUserId: requireAdmin(actor).id,
-          reviewedAt,
-        })
+      const [revision] = await tx
+        .select({ id: orderPaymentProofRevisions.id })
+        .from(orderPaymentProofRevisions)
         .where(
           and(
             eq(orderPaymentProofRevisions.orderId, id),
             eq(orderPaymentProofRevisions.assetId, order.paymentProofAssetId!),
             isNull(orderPaymentProofRevisions.supersededAt),
           ),
+        )
+        .limit(1);
+      if (!revision)
+        throw new AuthError(
+          "PROOF_REVISION_NOT_FOUND",
+          "Không tìm thấy phiên bản ảnh thanh toán.",
+          409,
         );
+      await tx.insert(orderPaymentProofReviews).values({
+        orderId: id,
+        proofRevisionId: revision.id,
+        reviewedByUserId: admin.id,
+        result: accepted ? "ACCEPTED" : "REJECTED",
+        note: note?.trim().slice(0, 500) || null,
+        createdAt: reviewedAt,
+      });
       return order;
     });
   }

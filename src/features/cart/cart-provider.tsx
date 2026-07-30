@@ -56,8 +56,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: "setQuantity", identity, quantity });
       },
       remove(identity) {
+        const item = state.items.find(
+          (candidate) => cartIdentity(candidate) === identity,
+        );
         dispatch({ type: "remove", identity });
-        trackEvent("remove_from_cart");
+        if (item)
+          trackEvent("remove_from_cart", {
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+          });
       },
       clear() {
         dispatch({ type: "clear" });

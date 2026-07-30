@@ -3,7 +3,10 @@ import { eq } from "drizzle-orm";
 
 import { createTestDatabase, type PgliteAppDatabase } from "@/db/client";
 import { analyticsEvents } from "@/db/schema";
-import { recordAnalyticsEvent } from "@/server/analytics/writer";
+import {
+  recordAnalyticsEvent,
+  settleAnalyticsOperation,
+} from "@/server/analytics/writer";
 
 describe("analytics writer", () => {
   let db: PgliteAppDatabase;
@@ -38,5 +41,10 @@ describe("analytics writer", () => {
     expect(first.recorded).toBe(true);
     expect(replay.recorded).toBe(false);
     expect(rows).toHaveLength(1);
+  });
+  it("stops waiting for a slow analytics operation", async () => {
+    const startedAt = performance.now();
+    await settleAnalyticsOperation(new Promise(() => undefined), 20);
+    expect(performance.now() - startedAt).toBeLessThan(150);
   });
 });

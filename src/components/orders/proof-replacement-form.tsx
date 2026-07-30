@@ -13,6 +13,7 @@ export function ProofReplacementForm({ code }: { code: string }) {
     if (!file || saving) return;
     setSaving(true);
     setMessage("Đang tải ảnh mới…");
+    let uploadedAssetId: string | undefined;
     try {
       const form = new FormData();
       form.set("file", file);
@@ -23,11 +24,12 @@ export function ProofReplacementForm({ code }: { code: string }) {
       const uploadBody = await uploadResponse.json();
       if (!uploadResponse.ok)
         throw new Error(uploadBody.error?.message ?? "Không thể tải ảnh.");
+      uploadedAssetId = uploadBody.data.asset.id;
       const response = await fetch(`/api/orders/${code}/proof`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          paymentProofAssetId: uploadBody.data.asset.id,
+          paymentProofAssetId: uploadedAssetId,
         }),
       });
       const body = await response.json();
@@ -37,6 +39,8 @@ export function ProofReplacementForm({ code }: { code: string }) {
       setFile(undefined);
       router.refresh();
     } catch (error) {
+      if (uploadedAssetId)
+        void fetch(`/api/assets/${uploadedAssetId}`, { method: "DELETE" });
       setMessage(error instanceof Error ? error.message : "Có lỗi xảy ra.");
     } finally {
       setSaving(false);

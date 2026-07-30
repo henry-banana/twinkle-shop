@@ -14,6 +14,9 @@ export function OrderStatusForm({
   const [saving, setSaving] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState(status);
   const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [retryStatus, setRetryStatus] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
   const transitions: Record<string, string[]> = {
     PENDING_CONFIRMATION: ["CONFIRMED", "CANCELLED"],
     CONFIRMED: ["PREPARING", "CANCELLED"],
@@ -25,15 +28,32 @@ export function OrderStatusForm({
   const options = [status, ...(transitions[status] ?? [])];
   async function update(nextStatus: string, statusNote?: string) {
     setSaving(true);
-    const response = await fetch(`/api/admin/orders/${id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ status: nextStatus, note: statusNote }),
-    });
-    setSaving(false);
-    if (response.ok) {
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/orders/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: nextStatus, note: statusNote }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setSelectedStatus(status);
+        setRetryStatus(nextStatus);
+        setError(body.error?.message ?? "Không thể cập nhật trạng thái.");
+        return;
+      }
+      setSelectedStatus(nextStatus);
+      setRetryStatus(null);
       setNote("");
+      setMessage("Đã cập nhật trạng thái.");
       router.refresh();
+    } catch {
+      setSelectedStatus(status);
+      setRetryStatus(nextStatus);
+      setError("Không thể cập nhật trạng thái. Vui lòng thử lại.");
+    } finally {
+      setSaving(false);
     }
   }
   return (
@@ -70,6 +90,28 @@ export function OrderStatusForm({
           >
             {saving ? "Đang lưu…" : "Lưu trạng thái"}
           </button>
+        </div>
+      )}
+      {message && (
+        <p className="text-sm text-green-700" role="status">
+          {message}
+        </p>
+      )}
+      {error && (
+        <div className="space-y-2">
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+          {retryStatus && (
+            <button
+              className="button-secondary rounded-full"
+              disabled={saving}
+              type="button"
+              onClick={() => void update(retryStatus, note)}
+            >
+              Thử lại
+            </button>
+          )}
         </div>
       )}
     </div>

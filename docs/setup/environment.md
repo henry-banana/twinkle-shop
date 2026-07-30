@@ -16,6 +16,8 @@ back to local adapters.
 3. Keep `DATABASE_ADAPTER=pglite` and `STORAGE_ADAPTER=local`.
 4. Run `npm run db:migrate`, `npm run db:seed`, then `npm run dev`.
 
+Local startup uses development adapters only. Run `npm run storage:check`; its explicit `DEVELOPMENT ONLY` result must not be treated as evidence that Neon or Google Drive is connected.
+
 To seed an administrator, set `ADMIN_SEED_EMAIL` and an `ADMIN_SEED_PASSWORD` of at
 least 12 characters before `npm run db:seed`. Remove those production variables after
 the initial seed or credential rotation.
@@ -47,3 +49,5 @@ tokens after rotation.
 Application validation fails explicitly when a production adapter or required
 credential is missing. Diagnostics name the missing variable category without printing
 its value.
+
+Continue with `database.md`, `google-drive.md`, and `deployment.md` for provider creation, connection checks, deployment, rotation, and revocation.

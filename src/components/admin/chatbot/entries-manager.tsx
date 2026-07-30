@@ -11,14 +11,19 @@ type Entry = {
   keywords: string[];
   answer: string;
   category: string;
+  relatedProductIds: string[];
   priority: number;
   isActive: boolean;
 };
 
-type Draft = Omit<Entry, "id" | "alternatives" | "keywords"> & {
+type Draft = Omit<
+  Entry,
+  "id" | "alternatives" | "keywords" | "relatedProductIds"
+> & {
   id?: string;
   alternatives: string;
   keywords: string;
+  relatedProductIds: string;
 };
 
 const emptyDraft: Draft = {
@@ -28,6 +33,7 @@ const emptyDraft: Draft = {
   keywords: "",
   answer: "",
   category: "general",
+  relatedProductIds: "",
   priority: 0,
   isActive: true,
 };
@@ -45,6 +51,10 @@ const toPayload = (draft: Draft) => ({
     .filter(Boolean),
   answer: draft.answer,
   category: draft.category,
+  relatedProductIds: draft.relatedProductIds
+    .split(/[\n,]/)
+    .map((value) => value.trim())
+    .filter(Boolean),
   priority: Number(draft.priority),
   isActive: draft.isActive,
 });
@@ -53,6 +63,7 @@ const toDraft = (entry: Entry): Draft => ({
   ...entry,
   alternatives: entry.alternatives.join("\n"),
   keywords: entry.keywords.join(", "),
+  relatedProductIds: entry.relatedProductIds.join("\n"),
 });
 
 export function ChatbotEntriesManager({ entries }: { entries: Entry[] }) {
@@ -60,6 +71,7 @@ export function ChatbotEntriesManager({ entries }: { entries: Entry[] }) {
   const [draft, setDraft] = useState<Draft>();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
+  const [activeState, setActiveState] = useState("ALL");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [testQuestion, setTestQuestion] = useState("");
@@ -74,12 +86,14 @@ export function ChatbotEntriesManager({ entries }: { entries: Entry[] }) {
     return entries.filter(
       (entry) =>
         (category === "ALL" || entry.category === category) &&
+        (activeState === "ALL" ||
+          (activeState === "ACTIVE" ? entry.isActive : !entry.isActive)) &&
         (!needle ||
           `${entry.intentKey} ${entry.canonicalQuestion} ${entry.answer}`
             .toLocaleLowerCase("vi")
             .includes(needle)),
     );
-  }, [category, entries, search]);
+  }, [activeState, category, entries, search]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -172,7 +186,7 @@ export function ChatbotEntriesManager({ entries }: { entries: Entry[] }) {
             Thêm nội dung
           </button>
         </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
           <input
             aria-label="Tìm nội dung chatbot"
             className="form-input"
@@ -190,6 +204,16 @@ export function ChatbotEntriesManager({ entries }: { entries: Entry[] }) {
             {categories.map((value) => (
               <option key={value}>{value}</option>
             ))}
+          </select>
+          <select
+            aria-label="Lọc trạng thái chatbot"
+            className="form-input"
+            value={activeState}
+            onChange={(event) => setActiveState(event.target.value)}
+          >
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="ACTIVE">Đang hoạt động</option>
+            <option value="INACTIVE">Đã ẩn</option>
           </select>
         </div>
         <p className="mt-3 text-sm text-stone-600" role="status">
@@ -268,6 +292,16 @@ export function ChatbotEntriesManager({ entries }: { entries: Entry[] }) {
               value={draft.answer}
               onChange={(event) =>
                 setDraft({ ...draft, answer: event.target.value })
+              }
+            />
+          </label>
+          <label className="space-y-1 text-sm font-bold">
+            ID sản phẩm liên quan (mỗi dòng một UUID)
+            <textarea
+              className="form-input min-h-20"
+              value={draft.relatedProductIds}
+              onChange={(event) =>
+                setDraft({ ...draft, relatedProductIds: event.target.value })
               }
             />
           </label>

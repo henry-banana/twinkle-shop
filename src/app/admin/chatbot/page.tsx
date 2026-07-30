@@ -9,8 +9,13 @@ import {
 import { ChatbotAdminService } from "@/server/chatbot/admin-service";
 import { ChatbotImportForm } from "@/components/admin/chatbot/import-form";
 import { ChatbotEntriesManager } from "@/components/admin/chatbot/entries-manager";
+import Link from "next/link";
 export const dynamic = "force-dynamic";
-export default async function AdminChatbotPage() {
+export default async function AdminChatbotPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const db = await getDatabase();
   const user = await getCurrentUserByToken(
     (await cookies()).get(SESSION_COOKIE_NAME)?.value,
@@ -21,7 +26,8 @@ export default async function AdminChatbotPage() {
   } catch {
     redirect("/login?returnTo=/admin/chatbot");
   }
-  const entries = await new ChatbotAdminService(db).list(user);
+  const page = Math.max(Number((await searchParams).page ?? 1) || 1, 1);
+  const entries = await new ChatbotAdminService(db).list(user, { page });
   return (
     <main className="page-shell space-y-7 py-12">
       <div>
@@ -33,6 +39,29 @@ export default async function AdminChatbotPage() {
       </div>
       <ChatbotImportForm />
       <ChatbotEntriesManager entries={entries} />
+      <nav
+        aria-label="Phân trang nội dung chatbot"
+        className="flex justify-between"
+      >
+        {page > 1 ? (
+          <Link
+            className="button-secondary rounded-full"
+            href={`/admin/chatbot?page=${page - 1}`}
+          >
+            Trang trước
+          </Link>
+        ) : (
+          <span />
+        )}
+        {entries.length === 20 && (
+          <Link
+            className="button-secondary rounded-full"
+            href={`/admin/chatbot?page=${page + 1}`}
+          >
+            Trang sau
+          </Link>
+        )}
+      </nav>
     </main>
   );
 }

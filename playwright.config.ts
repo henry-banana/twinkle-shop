@@ -13,8 +13,13 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
+    command: "npm run db:seed && npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
+    env: {
+      ...process.env,
+      ADMIN_SEED_EMAIL: "e2e-admin@example.test",
+      ADMIN_SEED_PASSWORD: "e2e-admin-password",
+    },
   },
 });

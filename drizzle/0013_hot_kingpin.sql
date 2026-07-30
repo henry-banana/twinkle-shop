@@ -1,0 +1,1 @@
+ALTER TABLE "chatbot_knowledge" ADD COLUMN "related_product_ids" jsonb DEFAULT '[]'::jsonb NOT NULL;

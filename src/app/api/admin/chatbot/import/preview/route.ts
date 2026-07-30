@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     const db = await getDatabase();
     const form = await request.formData();
     const file = form.get("file");
-    if (!(file instanceof File) || file.size > 2_000_000)
+    if (!(file instanceof File) || file.size > 5_000_000)
       throw new AuthError(
         "VALIDATION_ERROR",
         "File CSV/JSON không hợp lệ.",
@@ -17,7 +17,8 @@ export async function POST(request: Request) {
       );
     return json(
       apiSuccess(
-        previewChatbotImport(
+        await previewChatbotImport(
+          db,
           await getCurrentUser(request, db),
           await file.text(),
           file.type || file.name,

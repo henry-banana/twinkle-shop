@@ -25,6 +25,7 @@ type EditableProduct = {
   images: Array<{
     id: string;
     imageAssetId: string;
+    variantId: string | null;
     altText: string | null;
     isPrimary: boolean;
     sortOrder: number;
@@ -328,7 +329,11 @@ export function ProductForm({
         </label>
       )}
       {product && (
-        <ProductImageManager productId={product.id} images={product.images} />
+        <ProductImageManager
+          productId={product.id}
+          images={product.images}
+          variants={product.variants}
+        />
       )}
       <div className="flex gap-5">
         <label>

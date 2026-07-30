@@ -1,11 +1,11 @@
 import { getDatabase } from "@/db/client";
 import { handleRegisterRequest } from "@/server/auth/http";
-import { enforceRateLimit, requestIdentity } from "@/server/rate-limit";
+import { enforceRateLimitPolicy, requestIdentity } from "@/server/rate-limit";
 import { errorResponse } from "@/server/auth/http";
 
 export async function POST(request: Request) {
   try {
-    enforceRateLimit(`register:${requestIdentity(request)}`, 20, 10 * 60_000);
+    enforceRateLimitPolicy("register", requestIdentity(request));
     return handleRegisterRequest(
       request,
       await getDatabase(),

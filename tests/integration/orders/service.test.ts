@@ -4,6 +4,7 @@ import { createTestDatabase, type PgliteAppDatabase } from "@/db/client";
 import {
   imageAssets,
   orderPaymentProofRevisions,
+  orderPaymentProofReviews,
   productCategories,
   products,
   productVariants,
@@ -170,15 +171,20 @@ describe("OrderService", () => {
     expect(updated.paymentProofStatus).toBe("UPLOADED");
     expect(updated.paymentProofAssetId).toBe(replacement.id);
     expect(revisions).toHaveLength(2);
-    expect(
-      revisions.find((revision) => revision.assetId === original.id),
-    ).toMatchObject({
-      status: "REJECTED",
-      note: "Ảnh mờ",
+    const originalRevision = revisions.find(
+      (revision) => revision.assetId === original.id,
+    );
+    expect(originalRevision).toMatchObject({
+      status: "UPLOADED",
     });
-    expect(
-      revisions.find((revision) => revision.assetId === original.id)
-        ?.supersededAt,
-    ).toBeInstanceOf(Date);
+    expect(originalRevision?.supersededAt).toBeInstanceOf(Date);
+    const reviews = await db
+      .select()
+      .from(orderPaymentProofReviews)
+      .where(
+        eq(orderPaymentProofReviews.proofRevisionId, originalRevision!.id),
+      );
+    expect(reviews).toHaveLength(1);
+    expect(reviews[0]).toMatchObject({ result: "REJECTED", note: "Ảnh mờ" });
   });
 });

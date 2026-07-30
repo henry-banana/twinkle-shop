@@ -6,4 +6,13 @@ test("shows the Twinkle Heart home page", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: /Một chút ấm áp/ }),
   ).toBeVisible();
+  await expect(
+    page.getByText(/Chế độ phát triển.*PGlite.*local storage/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Câu hỏi thường gặp" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Cần một mẫu riêng?" }),
+  ).toBeVisible();
 });

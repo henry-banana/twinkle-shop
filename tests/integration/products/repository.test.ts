@@ -88,4 +88,22 @@ describe("ProductRepository", () => {
       }),
     ).rejects.toThrow();
   });
+
+  it("bounds storefront pages at 24 and admin pages at 20 by default", async () => {
+    const [category] = await db.select().from(productCategories).limit(1);
+    await db.insert(products).values(
+      Array.from({ length: 30 }, (_, index) => ({
+        categoryId: category.id,
+        name: `Paged ${index}`,
+        slug: `paged-${index}`,
+        description: `Paged ${index}`,
+        basePrice: 10_000 + index,
+      })),
+    );
+
+    expect(await repository.listPublicProducts()).toHaveLength(24);
+    expect(await repository.listPublicProducts({ page: 2 })).toHaveLength(8);
+    expect(await repository.listAdminProducts()).toHaveLength(20);
+    expect(await repository.listAdminProducts({ page: 2 })).toHaveLength(13);
+  });
 });

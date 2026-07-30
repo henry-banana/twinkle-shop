@@ -11,5 +11,13 @@ describe("home page", () => {
       "/",
     );
     expect(screen.getByRole("link", { name: "Cửa hàng" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "FAQ" })).toHaveAttribute(
+      "href",
+      "/#faq",
+    );
+    expect(screen.getByRole("link", { name: "Liên hệ" })).toHaveAttribute(
+      "href",
+      "/#contact",
+    );
   });
 });

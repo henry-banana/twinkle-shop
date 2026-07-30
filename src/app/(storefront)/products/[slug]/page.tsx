@@ -5,6 +5,7 @@ import { getDatabase } from "@/db/client";
 import { ProductRepository } from "@/server/products/repository";
 import { AddToCartForm } from "@/features/cart/add-to-cart-form";
 import { ProductViewTracker } from "@/features/analytics/product-view-tracker";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,12 @@ export default async function ProductPage({
             })),
           }}
         />
+        <Link
+          className="button-secondary inline-flex rounded-full"
+          href="/#contact"
+        >
+          Liên hệ đặt làm theo yêu cầu
+        </Link>
       </div>
     </main>
   );

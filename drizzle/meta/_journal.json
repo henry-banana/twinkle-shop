@@ -78,6 +78,34 @@
       "when": 1785419213538,
       "tag": "0010_product_image_alt_text",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1785425652672,
+      "tag": "0011_faulty_sleeper",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1785426043445,
+      "tag": "0012_plain_thunderbolt_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1785426166204,
+      "tag": "0013_hot_kingpin",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1785428668663,
+      "tag": "0014_whole_vance_astro",
+      "breakpoints": true
     }
   ]
 }

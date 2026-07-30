@@ -65,7 +65,10 @@ export function CheckoutForm({
       const body = await response.json();
       if (!response.ok)
         throw new Error(body.error?.message ?? "Không thể tải ảnh.");
+      const previousProofId = proofId;
       setProofId(body.data.asset.id);
+      if (previousProofId)
+        void fetch(`/api/assets/${previousProofId}`, { method: "DELETE" });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Không thể tải ảnh.");
     } finally {
@@ -177,7 +180,13 @@ export function CheckoutForm({
             <input
               type="radio"
               checked={payment === "COD"}
-              onChange={() => setPayment("COD")}
+              onChange={() => {
+                setPayment("COD");
+                if (proofId) {
+                  void fetch(`/api/assets/${proofId}`, { method: "DELETE" });
+                  setProofId(null);
+                }
+              }}
             />
             COD
           </label>

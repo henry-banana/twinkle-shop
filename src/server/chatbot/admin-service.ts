@@ -6,7 +6,10 @@ import { requireAdmin } from "@/server/auth/current-user";
 import { AuthError } from "@/server/auth/service";
 import type { PublicUser } from "@/server/auth/user-repository";
 import { normalizeQuestion } from "./normalize";
-import { ChatbotRepository } from "./repository";
+import {
+  ChatbotRepository,
+  invalidateChatbotKnowledgeCache,
+} from "./repository";
 export const chatbotEntrySchema = z.object({
   intentKey: z
     .string()
@@ -18,14 +21,18 @@ export const chatbotEntrySchema = z.object({
   keywords: z.array(z.string().trim().min(1).max(80)).max(30),
   answer: z.string().trim().min(2).max(2000),
   category: z.string().trim().min(1).max(120),
+  relatedProductIds: z.array(z.string().uuid()).max(20).default([]),
   priority: z.number().int().min(0).max(100),
   isActive: z.boolean(),
 });
 export class ChatbotAdminService {
   constructor(private readonly db: PgliteAppDatabase) {}
-  async list(actor: PublicUser | undefined) {
+  async list(
+    actor: PublicUser | undefined,
+    filters: { page?: number; pageSize?: number } = {},
+  ) {
     requireAdmin(actor);
-    return new ChatbotRepository(this.db).listAdmin();
+    return new ChatbotRepository(this.db).listAdmin(filters);
   }
   async create(actor: PublicUser | undefined, input: unknown) {
     requireAdmin(actor);
@@ -44,8 +51,12 @@ export class ChatbotAdminService {
           ...parsed.data,
           normalizedQuestion: normalizeQuestion(parsed.data.canonicalQuestion)
             .unaccented,
+          normalizedAlternatives: parsed.data.alternatives.map(
+            (value) => normalizeQuestion(value).unaccented,
+          ),
         })
         .returning();
+      invalidateChatbotKnowledgeCache(this.db);
       return entry;
     } catch {
       throw new AuthError("INTENT_EXISTS", "Intent key đã tồn tại.", 409);
@@ -67,6 +78,9 @@ export class ChatbotAdminService {
         ...parsed.data,
         normalizedQuestion: normalizeQuestion(parsed.data.canonicalQuestion)
           .unaccented,
+        normalizedAlternatives: parsed.data.alternatives.map(
+          (value) => normalizeQuestion(value).unaccented,
+        ),
         updatedAt: new Date(),
       })
       .where(eq(chatbotKnowledge.id, id))
@@ -77,6 +91,7 @@ export class ChatbotAdminService {
         "Không tìm thấy nội dung.",
         404,
       );
+    invalidateChatbotKnowledgeCache(this.db);
     return entry;
   }
   async remove(actor: PublicUser | undefined, id: string) {
@@ -91,9 +106,11 @@ export class ChatbotAdminService {
         .update(chatbotKnowledge)
         .set({ isActive: false, updatedAt: new Date() })
         .where(eq(chatbotKnowledge.id, id));
+      invalidateChatbotKnowledgeCache(this.db);
       return { deactivated: true };
     }
     await this.db.delete(chatbotKnowledge).where(eq(chatbotKnowledge.id, id));
+    invalidateChatbotKnowledgeCache(this.db);
     return { deleted: true };
   }
 }

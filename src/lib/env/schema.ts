@@ -54,6 +54,15 @@ export function parseServerEnv(
   ) {
     throw new Error("All Google Drive variables are required");
   }
+  if (
+    value.STORAGE_ADAPTER === "google-drive" &&
+    value.GOOGLE_PRODUCT_IMAGE_FOLDER_ID ===
+      value.GOOGLE_PAYMENT_PROOF_FOLDER_ID
+  ) {
+    throw new Error(
+      "Product images and payment proofs require separate Google Drive folders",
+    );
+  }
 
   return value;
 }

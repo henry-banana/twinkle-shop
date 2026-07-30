@@ -32,7 +32,7 @@ export function ChatbotImportForm() {
     const body = await response.json();
     setMessage(
       response.ok
-        ? `Đã nhập ${body.data.imported} nội dung.`
+        ? `Đã tạo ${body.data.created}, cập nhật ${body.data.updated}, từ chối ${body.data.rejected} nội dung.`
         : (body.error?.message ?? "Không thể nhập."),
     );
     if (response.ok) {

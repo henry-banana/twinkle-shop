@@ -1,11 +1,18 @@
 import { Readable } from "node:stream";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
-import { dirname, extname, join, normalize } from "node:path";
+import {
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  normalize,
+  relative,
+} from "node:path";
 import { google } from "googleapis";
 import { eq } from "drizzle-orm";
 
 import type { PgliteAppDatabase } from "@/db/client";
-import { imageAssets } from "@/db/schema";
+import { imageAssets, orderPaymentProofRevisions } from "@/db/schema";
 import { parseServerEnv } from "@/lib/env/schema";
 import { requireAdmin, requireUser } from "@/server/auth/current-user";
 import { AuthError } from "@/server/auth/service";
@@ -29,7 +36,9 @@ class LocalStorageAdapter implements StorageAdapter {
   private path(key: string) {
     const path = normalize(join(this.root, key));
     const safeRoot = normalize(this.root);
-    if (!path.startsWith(safeRoot)) throw new Error("Unsafe storage path");
+    const pathFromRoot = relative(safeRoot, path);
+    if (pathFromRoot.startsWith("..") || isAbsolute(pathFromRoot))
+      throw new Error("Unsafe storage path");
     return path;
   }
   async save(key: string, bytes: Uint8Array) {
@@ -175,13 +184,30 @@ export class StorageService {
   }
 
   async removeOrphan(actor: PublicUser | undefined, id: string) {
-    requireAdmin(actor);
+    const user = requireUser(actor);
     const [asset] = await this.db
       .select()
       .from(imageAssets)
       .where(eq(imageAssets.id, id))
       .limit(1);
     if (!asset) return;
+    if (asset.kind === "PRODUCT_IMAGE") {
+      requireAdmin(user);
+    } else {
+      if (user.role !== "ADMIN" && asset.createdBy !== user.id)
+        throw new AuthError("ASSET_NOT_FOUND", "Không tìm thấy ảnh.", 404);
+      const [linked] = await this.db
+        .select({ id: orderPaymentProofRevisions.id })
+        .from(orderPaymentProofRevisions)
+        .where(eq(orderPaymentProofRevisions.assetId, asset.id))
+        .limit(1);
+      if (linked)
+        throw new AuthError(
+          "ASSET_LINKED",
+          "Ảnh thanh toán đã thuộc một đơn hàng và không thể xóa.",
+          409,
+        );
+    }
     const env = parseServerEnv(process.env);
     const adapter: StorageAdapter =
       asset.provider === "google-drive"
@@ -204,9 +230,11 @@ export class StorageService {
     if (!asset)
       throw new AuthError("ASSET_NOT_FOUND", "Không tìm thấy ảnh.", 404);
     if (!asset.isPublic) {
-      const user = requireUser(actor);
-      if (user.role !== "ADMIN" && asset.createdBy !== user.id)
+      try {
+        requireAdmin(actor);
+      } catch {
         throw new AuthError("ASSET_NOT_FOUND", "Không tìm thấy ảnh.", 404);
+      }
     }
     const env = parseServerEnv(process.env);
     const adapter: StorageAdapter =

@@ -22,9 +22,17 @@ export const chatbotKnowledge = pgTable(
     canonicalQuestion: text("canonical_question").notNull(),
     normalizedQuestion: text("normalized_question").notNull(),
     alternatives: jsonb("alternatives").$type<string[]>().default([]).notNull(),
+    normalizedAlternatives: jsonb("normalized_alternatives")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
     keywords: jsonb("keywords").$type<string[]>().default([]).notNull(),
     answer: text("answer").notNull(),
     category: varchar("category", { length: 120 }).notNull(),
+    relatedProductIds: jsonb("related_product_ids")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
     priority: integer("priority").default(0).notNull(),
     isActive: boolean("is_active").default(true).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -62,4 +70,23 @@ export const chatbotQueries = pgTable(
       table.createdAt,
     ),
   ],
+);
+
+export const chatbotImportPreviews = pgTable(
+  "chatbot_import_previews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rows: jsonb("rows").$type<unknown[]>().notNull(),
+    errors: jsonb("errors")
+      .$type<Array<{ row: number; message: string }>>()
+      .notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("chatbot_import_previews_expiry_idx").on(table.expiresAt)],
 );

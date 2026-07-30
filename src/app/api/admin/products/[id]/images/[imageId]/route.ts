@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { getDatabase } from "@/db/client";
-import { productImages } from "@/db/schema";
+import { productImages, productVariants } from "@/db/schema";
 import { apiSuccess } from "@/lib/contracts/api";
 import { getCurrentUser, requireAdmin } from "@/server/auth/current-user";
 import { errorResponse, json, readJson } from "@/server/auth/http";
@@ -13,6 +13,7 @@ const updateSchema = z.object({
   altText: z.string().trim().min(1).max(255),
   sortOrder: z.number().int().min(0).max(1000),
   isPrimary: z.boolean(),
+  variantId: z.string().uuid().nullable(),
 });
 
 async function context(request: Request, productId: string, imageId: string) {
@@ -63,6 +64,24 @@ export async function PATCH(
         "Hãy chọn một ảnh khác làm ảnh chính trước.",
         409,
       );
+    if (parsed.data.variantId) {
+      const [variant] = await db
+        .select({ id: productVariants.id })
+        .from(productVariants)
+        .where(
+          and(
+            eq(productVariants.id, parsed.data.variantId),
+            eq(productVariants.productId, image.productId),
+          ),
+        )
+        .limit(1);
+      if (!variant)
+        throw new AuthError(
+          "VARIANT_NOT_FOUND",
+          "Phiên bản ảnh không thuộc sản phẩm này.",
+          400,
+        );
+    }
     const updated = await db.transaction(async (tx) => {
       if (parsed.data.isPrimary)
         await tx

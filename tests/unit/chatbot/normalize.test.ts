@@ -23,4 +23,21 @@ describe("chatbot matching", () => {
     });
     expect(match.score).toBeGreaterThan(unrelated.score);
   });
+  it("matches keywords only as complete normalized token sequences", () => {
+    const partial = scoreKnowledge("shipping", {
+      canonicalQuestion: "unrelated",
+      alternatives: [],
+      keywords: ["ship"],
+      priority: 0,
+    });
+    const exact = scoreKnowledge("phi ship", {
+      canonicalQuestion: "unrelated",
+      alternatives: [],
+      keywords: ["phí ship"],
+      priority: 0,
+    });
+
+    expect(partial.components.keyword).toBe(0);
+    expect(exact.components.keyword).toBe(1);
+  });
 });

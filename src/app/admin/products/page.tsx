@@ -14,7 +14,11 @@ import { ProductCategoryService } from "@/server/products/category-service";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const db = await getDatabase();
   const user = await getCurrentUserByToken(
     (await cookies()).get(SESSION_COOKIE_NAME)?.value,
@@ -25,8 +29,9 @@ export default async function AdminProductsPage() {
   } catch {
     redirect("/login?returnTo=/admin/products");
   }
+  const page = Math.max(Number((await searchParams).page ?? 1) || 1, 1);
   const [rows, categories] = await Promise.all([
-    new ProductRepository(db).listAdminProducts(),
+    new ProductRepository(db).listAdminProducts({ page }),
     new ProductCategoryService(db).list(user),
   ]);
   return (
@@ -45,6 +50,29 @@ export default async function AdminProductsPage() {
       </div>
       <CategoryManager categories={categories} />
       <ProductTable rows={rows} />
+      <nav
+        aria-label="Phân trang quản trị sản phẩm"
+        className="flex justify-between"
+      >
+        {page > 1 ? (
+          <Link
+            className="button-secondary rounded-full"
+            href={`/admin/products?page=${page - 1}`}
+          >
+            Trang trước
+          </Link>
+        ) : (
+          <span />
+        )}
+        {rows.length === 20 && (
+          <Link
+            className="button-secondary rounded-full"
+            href={`/admin/products?page=${page + 1}`}
+          >
+            Trang sau
+          </Link>
+        )}
+      </nav>
     </main>
   );
 }

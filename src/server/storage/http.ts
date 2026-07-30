@@ -137,3 +137,17 @@ export async function handleAssetRead(
     return errorResponse(error);
   }
 }
+
+export async function handleAssetRemove(
+  request: Request,
+  db: PgliteAppDatabase,
+  id: string,
+) {
+  try {
+    const actor = await getCurrentUser(request, db);
+    await new StorageService(db).removeOrphan(actor, id);
+    return json(apiSuccess({ deleted: true }));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

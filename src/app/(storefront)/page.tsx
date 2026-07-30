@@ -45,6 +45,55 @@ export default async function HomePage() {
           emptyMessage="Chưa có sản phẩm bán chạy."
         />
       </section>
+      <section className="page-shell grid gap-8 py-16 md:grid-cols-2">
+        <div className="rounded-3xl bg-pink-50 p-8">
+          <p className="eyebrow">Câu chuyện Twinkle Heart</p>
+          <h2 className="mt-2 font-serif text-3xl font-bold">
+            Mỗi món len là một món quà có thời gian ở trong đó.
+          </h2>
+          <p className="mt-4 leading-7 text-stone-600">
+            Twinkle Heart làm từng sản phẩm thủ công tại Việt Nam, ưu tiên những
+            thiết kế nhỏ xinh, bền và có thể điều chỉnh theo người nhận.
+          </p>
+        </div>
+        <div
+          className="space-y-4 rounded-3xl border border-pink-100 bg-white p-8"
+          id="faq"
+        >
+          <p className="eyebrow">FAQ</p>
+          <h2 className="font-serif text-3xl font-bold">Câu hỏi thường gặp</h2>
+          <details>
+            <summary className="cursor-pointer font-bold">
+              Shop có nhận làm theo yêu cầu?
+            </summary>
+            <p className="mt-2 text-stone-600">
+              Có, với các sản phẩm mang trạng thái “Làm theo yêu cầu”. Hãy liên
+              hệ để chốt màu và thời gian.
+            </p>
+          </details>
+          <details>
+            <summary className="cursor-pointer font-bold">
+              Có thể nhận hàng trực tiếp?
+            </summary>
+            <p className="mt-2 text-stone-600">
+              Có. Chọn nhận tại cửa hàng ở bước thanh toán để xem địa chỉ hiện
+              hành.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section className="page-shell pb-20" id="contact">
+        <div className="rounded-3xl bg-[var(--pink-dark)] p-8 text-white">
+          <p className="eyebrow text-pink-100">Liên hệ</p>
+          <h2 className="mt-2 font-serif text-3xl font-bold">
+            Cần một mẫu riêng?
+          </h2>
+          <p className="mt-3">
+            Nhắn Twinkle Heart qua Instagram ở cuối trang để trao đổi màu, kích
+            thước và thời gian hoàn thiện.
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

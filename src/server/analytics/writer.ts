@@ -1,7 +1,19 @@
 import type { PgliteAppDatabase } from "@/db/client";
 import { analyticsEvents } from "@/db/schema";
-import { analyticsEventNameSchema } from "./events";
-import { sanitizeMetadata } from "./sanitize";
+import { analyticsEventNameSchema, sanitizeEventMetadata } from "./events";
+
+export async function settleAnalyticsOperation(
+  operation: Promise<unknown>,
+  timeoutMs = 100,
+) {
+  let timeout: ReturnType<typeof setTimeout>;
+  await Promise.race([
+    operation,
+    new Promise((resolve) => {
+      timeout = setTimeout(resolve, timeoutMs);
+    }),
+  ]).finally(() => clearTimeout(timeout));
+}
 export async function recordAnalyticsEvent(
   db: PgliteAppDatabase,
   input: {
@@ -28,7 +40,7 @@ export async function recordAnalyticsEvent(
         path: input.path?.slice(0, 500) || null,
         productId: input.productId || null,
         orderId: input.orderId || null,
-        metadata: (sanitizeMetadata(input.metadata ?? {}) ?? {}) as Record<
+        metadata: sanitizeEventMetadata(eventName, input.metadata) as Record<
           string,
           unknown
         >,
