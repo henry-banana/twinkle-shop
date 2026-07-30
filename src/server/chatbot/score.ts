@@ -62,7 +62,11 @@ export function scoreKnowledge(
     keywords: string[];
     priority: number;
   },
-  databaseSimilarity?: { canonical: number; alternative: number },
+  databaseSimilarity?: {
+    canonical: number;
+    alternative: number;
+    semantic?: number;
+  },
 ) {
   const canonical = Math.min(
     1,
@@ -115,11 +119,24 @@ export function scoreKnowledge(
       ? 0.05
       : 0;
   const priority = Math.min(Math.max(entry.priority, 0), 100) / 2000;
+  const semantic = Math.min(1, Math.max(0, databaseSimilarity?.semantic ?? 0));
   const weightedScore =
     canonical * 0.45 + alternative * 0.25 + keyword * 0.2 + exact + priority;
-  const score = Math.min(1, Math.max(weightedScore, keywordEvidence));
+  const semanticEvidence = semantic >= 0.9 ? 0.62 : semantic >= 0.75 ? 0.58 : 0;
+  const score = Math.min(
+    1,
+    Math.max(weightedScore, keywordEvidence, semanticEvidence),
+  );
   return {
     score,
-    components: { canonical, alternative, keyword, exact, priority },
+    components: {
+      canonical,
+      alternative,
+      keyword,
+      exact,
+      priority,
+      semantic,
+      baseScore: Math.max(weightedScore, keywordEvidence),
+    },
   };
 }

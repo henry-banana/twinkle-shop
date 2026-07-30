@@ -6,6 +6,28 @@ import { SettingsService } from "@/server/settings/service";
 import { recordAnalyticsEvent } from "@/server/analytics/writer";
 import type { PublicUser } from "@/server/auth/user-repository";
 import { AuthError } from "@/server/auth/service";
+import { ProductRepository } from "@/server/products/repository";
+import { isProductReferenceQuestion, signalCoverage } from "./signals";
+
+const clarification = {
+  answer: "Bạn muốn hỏi cách mua hàng, công dụng sản phẩm hay đặt làm riêng?",
+  suggestions: [
+    "Mua hàng như thế nào?",
+    "Sản phẩm dùng để làm gì?",
+    "Shop có nhận làm theo yêu cầu không?",
+  ],
+};
+
+function productSlugFromPath(pagePath?: string) {
+  const match = pagePath?.match(/^\/products\/([^/?#]+)\/?$/);
+  if (!match) return undefined;
+  try {
+    const slug = decodeURIComponent(match[1]);
+    return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function timeoutAfter<T>(promise: Promise<T>, timeoutMs: number) {
   let timeout: ReturnType<typeof setTimeout>;
@@ -37,6 +59,7 @@ export class ChatbotMatcher {
     question: string;
     sessionId: string;
     user?: PublicUser;
+    pagePath?: string;
   }) {
     if (!input.question.trim() || input.question.length > 500)
       throw new Error("Câu hỏi phải từ 1 đến 500 ký tự.");
@@ -45,50 +68,110 @@ export class ChatbotMatcher {
     const repository = new ChatbotRepository(this.db);
     const normalized = normalizeQuestion(input.question);
     const settings = await new SettingsService(this.db).getChatbotSettings();
-    const candidates = await timeoutAfter(
-      repository.listActiveCandidates(normalized.unaccented),
-      settings.timeoutMs,
-    );
-    const ranked = candidates
-      .map((entry) => {
-        const canonicalSimilarity = trigramSimilarity(
-          normalized.unaccented,
-          entry.normalizedQuestion,
-        );
-        const alternativeSimilarity = Math.max(
-          0,
-          ...entry.normalizedAlternatives.map((alternative) =>
-            trigramSimilarity(normalized.unaccented, alternative),
-          ),
-        );
-        return {
-          entry,
-          ...scoreKnowledge(normalized.unaccented, entry, {
-            canonical: canonicalSimilarity,
-            alternative: alternativeSimilarity,
-          }),
-        };
-      })
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          b.entry.priority - a.entry.priority ||
-          b.components.canonical - a.components.canonical ||
-          a.entry.id.localeCompare(b.entry.id),
-      );
-    const best = ranked[0];
-    const matched = best && best.score >= settings.matchThreshold;
-    const result = {
-      answer: matched ? best.entry.answer : settings.fallbackResponse,
-      result: matched ? ("MATCHED" as const) : ("FALLBACK" as const),
-      knowledgeId: matched ? best.entry.id : null,
-      score: matched ? best.score : null,
-      relatedProductIds: matched
-        ? await repository.listActiveRelatedProductIds(
-            best.entry.relatedProductIds,
+    let contextualProductId: string | undefined;
+    let result:
+      | {
+          answer: string;
+          result: "MATCHED" | "FALLBACK";
+          knowledgeId: string | null;
+          score: number | null;
+          relatedProductIds: string[];
+          suggestions: string[];
+        }
+      | undefined;
+
+    if (isProductReferenceQuestion(normalized.unaccented)) {
+      const slug = productSlugFromPath(input.pagePath);
+      const product = slug
+        ? await timeoutAfter(
+            new ProductRepository(this.db).getPublicProductBySlug(slug),
+            settings.timeoutMs,
           )
-        : [],
-    };
+        : undefined;
+      if (product) {
+        contextualProductId = product.id;
+        result = {
+          answer: `Đây là ${product.name}. ${product.description}`,
+          result: "MATCHED",
+          knowledgeId: null,
+          score: 1,
+          relatedProductIds: [product.id],
+          suggestions: [],
+        };
+      } else {
+        result = {
+          ...clarification,
+          result: "FALLBACK",
+          knowledgeId: null,
+          score: null,
+          relatedProductIds: [],
+        };
+      }
+    }
+
+    if (!result) {
+      const candidates = await timeoutAfter(
+        repository.listActiveCandidates(normalized.unaccented),
+        settings.timeoutMs,
+      );
+      const ranked = candidates
+        .map((entry) => {
+          const canonicalSimilarity = trigramSimilarity(
+            normalized.unaccented,
+            entry.normalizedQuestion,
+          );
+          const alternativeSimilarity = Math.max(
+            0,
+            ...entry.normalizedAlternatives.map((alternative) =>
+              trigramSimilarity(normalized.unaccented, alternative),
+            ),
+          );
+          const semantic = signalCoverage(normalized.unaccented, [
+            entry.canonicalQuestion,
+            ...entry.alternatives,
+            ...entry.keywords,
+          ]);
+          return {
+            entry,
+            ...scoreKnowledge(normalized.unaccented, entry, {
+              canonical: canonicalSimilarity,
+              alternative: alternativeSimilarity,
+              semantic,
+            }),
+          };
+        })
+        .sort(
+          (a, b) =>
+            b.score - a.score ||
+            b.components.semantic - a.components.semantic ||
+            b.entry.priority - a.entry.priority ||
+            b.components.canonical - a.components.canonical ||
+            a.entry.id.localeCompare(b.entry.id),
+        );
+      const best = ranked[0];
+      const runnerUp = ranked[1];
+      const semanticOnly =
+        best &&
+        best.components.semantic >= 0.75 &&
+        best.components.baseScore < settings.matchThreshold;
+      const semanticMargin =
+        (best?.components.semantic ?? 0) - (runnerUp?.components.semantic ?? 0);
+      const matched =
+        Boolean(best && best.score >= settings.matchThreshold) &&
+        (!semanticOnly || semanticMargin >= 0.1);
+      result = {
+        answer: matched ? best.entry.answer : settings.fallbackResponse,
+        result: matched ? "MATCHED" : "FALLBACK",
+        knowledgeId: matched ? best.entry.id : null,
+        score: matched ? best.score : null,
+        relatedProductIds: matched
+          ? await repository.listActiveRelatedProductIds(
+              best.entry.relatedProductIds,
+            )
+          : [],
+        suggestions: [],
+      };
+    }
     const queryId = crypto.randomUUID();
     const queryWrite = repository
       .log({
@@ -114,10 +197,15 @@ export class ChatbotMatcher {
         });
       });
     const analyticsWrite = recordAnalyticsEvent(this.db, {
-      eventName: matched ? "chatbot_matched" : "chatbot_fallback",
+      eventName:
+        result.result === "MATCHED" ? "chatbot_matched" : "chatbot_fallback",
       userId: input.user?.id,
       sessionId: input.sessionId,
-      metadata: matched ? { queryId, knowledgeId: best.entry.id } : { queryId },
+      metadata: {
+        queryId,
+        ...(result.knowledgeId ? { knowledgeId: result.knowledgeId } : {}),
+        ...(contextualProductId ? { productId: contextualProductId } : {}),
+      },
     });
     await Promise.all([waitBriefly(queryWrite), waitBriefly(analyticsWrite)]);
     return result;

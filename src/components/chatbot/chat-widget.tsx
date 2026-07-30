@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
 import { trackEvent } from "@/features/analytics/client";
-type Message = { id: string; from: "user" | "bot"; text: string };
+type Message = {
+  id: string;
+  from: "user" | "bot";
+  text: string;
+  suggestions?: string[];
+};
 const messagesKey = "twinkle-heart:chatbot-messages";
 const sessionKey = "twinkle-heart:chatbot-session";
 const maximumStoredMessages = 50;
@@ -32,7 +38,12 @@ function readMessages(): Message[] {
             (item): item is Message =>
               typeof item?.id === "string" &&
               (item?.from === "user" || item?.from === "bot") &&
-              typeof item?.text === "string",
+              typeof item?.text === "string" &&
+              (item?.suggestions === undefined ||
+                (Array.isArray(item.suggestions) &&
+                  item.suggestions.every(
+                    (suggestion: unknown) => typeof suggestion === "string",
+                  ))),
           )
           .slice(-maximumStoredMessages)
       : [];
@@ -42,6 +53,7 @@ function readMessages(): Message[] {
 }
 
 export function ChatWidget() {
+  const pagePath = usePathname();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>(readMessages);
   const [question, setQuestion] = useState("");
@@ -91,7 +103,7 @@ export function ChatWidget() {
       const response = await fetch("/api/chatbot/query", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: text, sessionId }),
+        body: JSON.stringify({ question: text, sessionId, pagePath }),
         signal: controller.signal,
       });
       const body = await response.json();
@@ -104,6 +116,9 @@ export function ChatWidget() {
             id: crypto.randomUUID(),
             from: "bot" as const,
             text: body.data.answer,
+            suggestions: Array.isArray(body.data.suggestions)
+              ? body.data.suggestions.slice(0, 5)
+              : undefined,
           },
         ].slice(-maximumStoredMessages),
       );
@@ -168,12 +183,28 @@ export function ChatWidget() {
               </p>
             )}
             {visibleMessages.map((message) => (
-              <p
+              <div
                 key={message.id}
                 className={`max-w-[88%] rounded-2xl p-3 text-sm ${message.from === "user" ? "ml-auto bg-pink-100" : "bg-stone-100"}`}
               >
-                {message.text}
-              </p>
+                <p>{message.text}</p>
+                {message.from === "bot" &&
+                  Boolean(message.suggestions?.length) && (
+                    <div className="mt-3 flex flex-col gap-2">
+                      {message.suggestions?.map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          disabled={sending}
+                          className="rounded-xl border border-pink-200 bg-white px-3 py-2 text-left text-xs font-semibold text-[var(--pink-dark)] transition hover:border-[var(--pink-dark)] hover:bg-pink-50 disabled:opacity-50"
+                          onClick={() => void send(suggestion)}
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+              </div>
             ))}
             {sending && (
               <div

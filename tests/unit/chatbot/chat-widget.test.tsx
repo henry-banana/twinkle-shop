@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChatWidget } from "@/components/chatbot/chat-widget";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/products/no-dan-len",
+}));
+
 const messagesKey = "twinkle-heart:chatbot-messages";
 
 describe("ChatWidget", () => {
@@ -67,5 +71,45 @@ describe("ChatWidget", () => {
     expect(
       screen.getByText("Đang hiển thị 20 tin nhắn gần nhất."),
     ).toBeVisible();
+  });
+
+  it("renders server follow-up suggestions and sends the selected one with page context", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const request = JSON.parse(String(init?.body)) as { question: string };
+        const data =
+          request.question === "cái này làm gì"
+            ? {
+                answer:
+                  "Bạn muốn hỏi cách mua hàng, công dụng sản phẩm hay đặt làm riêng?",
+                suggestions: ["Mua hàng như thế nào?"],
+              }
+            : { answer: "Bạn chọn sản phẩm rồi thêm vào giỏ." };
+        return new Response(JSON.stringify({ data }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ChatWidget />);
+    fireEvent.click(screen.getByRole("button", { name: /Mở trợ lý/ }));
+    fireEvent.change(screen.getByLabelText("Câu hỏi"), {
+      target: { value: "cái này làm gì" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
+    await act(async () => vi.advanceTimersByTimeAsync(1_000));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Mua hàng như thế nào?" }),
+    );
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/chatbot/query",
+      expect.objectContaining({
+        body: expect.stringContaining('"pagePath":"/products/no-dan-len"'),
+      }),
+    );
   });
 });

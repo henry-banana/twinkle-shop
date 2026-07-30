@@ -137,6 +137,71 @@ describe("ChatbotMatcher", () => {
     expect(result.result).toBe("MATCHED");
     expect(result.answer).toMatch(/COD|nhận hàng/i);
   });
+  it("understands a short ordering question from its meaningful words", async () => {
+    const result = await new ChatbotMatcher(db).query({
+      question: "mua sao",
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result.result).toBe("MATCHED");
+    expect(result.answer).toMatch(/chọn sản phẩm.*thêm vào giỏ.*thanh toán/i);
+  });
+  it("does not treat a coincidental purchase word as an ordering question", async () => {
+    const result = await new ChatbotMatcher(db).query({
+      question: "mua vui thôi",
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result.result).toBe("FALLBACK");
+  });
+  it("asks a useful follow-up when a short question is ambiguous", async () => {
+    const result = await new ChatbotMatcher(db).query({
+      question: "cái này làm gì",
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result.result).toBe("FALLBACK");
+    expect(result.answer).toMatch(
+      /bạn muốn hỏi.*cách mua.*công dụng.*làm riêng/i,
+    );
+    expect(result.suggestions).toEqual(
+      expect.arrayContaining([
+        "Mua hàng như thế nào?",
+        "Sản phẩm dùng để làm gì?",
+        "Shop có nhận làm theo yêu cầu không?",
+      ]),
+    );
+  });
+  it("uses the current product page to resolve a product-reference question", async () => {
+    const [category] = await db
+      .insert(productCategories)
+      .values({ name: "Nơ", slug: `bows-${crypto.randomUUID()}` })
+      .returning();
+    const [product] = await db
+      .insert(products)
+      .values({
+        categoryId: category.id,
+        name: "Nơ thử nghiệm",
+        slug: "no-thu-nghiem",
+        description: "Phụ kiện trang trí cho túi và balo.",
+        basePrice: 35_000,
+      })
+      .returning();
+
+    const result = await new ChatbotMatcher(db).query({
+      question: "cái này làm gì",
+      pagePath: "/products/no-thu-nghiem",
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result).toMatchObject({
+      result: "MATCHED",
+      knowledgeId: null,
+      relatedProductIds: [product.id],
+    });
+    expect(result.answer).toContain("Nơ thử nghiệm");
+    expect(result.answer).toContain("Phụ kiện trang trí cho túi và balo.");
+  });
   it.each([
     [
       "bên mình ship về tỉnh xa được chứ",
