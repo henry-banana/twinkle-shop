@@ -1,9 +1,10 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 to 1.0.1
-- Amendment rationale: Clarify permitted domain dependencies, ordered migration
-  repeatability and immutability, and acceptable test-first evidence without changing
-  the principles' normative intent.
+- Version change: 1.0.1 to 1.1.0
+- Amendment rationale: MINOR because this amendment adds explicit obligations to
+  preserve red-phase evidence before squashing and to keep migration files immutable
+  after sharing or application, while also clarifying permitted domain dependencies
+  and ordered migration repeatability.
 - Modified principles:
   - Domain Isolation
   - Test-First Delivery
@@ -16,7 +17,12 @@ Sync Impact Report
   - .specify/templates/plan-template.md: no update required; Constitution Check is already present
   - .specify/templates/spec-template.md: no update required; requirements and acceptance scenarios are already present
   - .specify/templates/tasks-template.md: no update required; testing and dependency guidance are already present
-- Follow-up actions: None
+- Migration and adoption plan:
+  - Existing commits and migrations are accepted as the project baseline.
+  - From this amendment's ratification onward, tasks or reviews MUST record red-phase
+    evidence before commits are squashed.
+  - Shared or applied migrations MUST NOT be edited; corrections MUST use new
+    migrations.
 -->
 # Twinkle Heart MVP Constitution
 
@@ -144,4 +150,4 @@ Compliance MUST be reviewed at each wave boundary. The independent review and
 integration-owner confirmation are required evidence; recurring violations MUST be
 resolved through corrective work or a formal amendment rather than accepted by custom.
 
-**Version**: 1.0.1 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
+**Version**: 1.1.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
