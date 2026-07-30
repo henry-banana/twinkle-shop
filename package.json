@@ -8,16 +8,16 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "format:check": "prettier --check eslint.config.mjs next.config.ts package.json playwright.config.ts postcss.config.mjs src tests tsconfig.json vitest.config.ts vitest.setup.ts",
-    "format": "prettier --write eslint.config.mjs next.config.ts package.json playwright.config.ts postcss.config.mjs src tests tsconfig.json vitest.config.ts vitest.setup.ts",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "vitest run tests/integration",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seed.ts",
-    "storage:check": "tsx scripts/storage-check.ts"
+    "db:seed": "tsx src/db/seed/index.ts",
+    "storage:check": "tsx scripts/check-storage.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
