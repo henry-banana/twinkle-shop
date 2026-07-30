@@ -117,6 +117,17 @@ export class ProductRepository {
     return product;
   }
 
+  async getAdminProduct(id: string) {
+    const product = await this.findProductForWrite(id);
+    if (!product) return undefined;
+    const variants = await this.db
+      .select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, id))
+      .orderBy(asc(productVariants.sortOrder));
+    return { ...product, variants };
+  }
+
   private async withActiveVariants<T extends Omit<PublicProduct, "variants">>(
     product: T,
   ): Promise<PublicProduct> {
