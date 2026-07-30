@@ -1,14 +1,13 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.1 to 1.1.0
-- Amendment rationale: MINOR because this amendment adds explicit obligations to
-  preserve red-phase evidence before squashing and to keep migration files immutable
-  after sharing or application, while also clarifying permitted domain dependencies
-  and ordered migration repeatability.
+- Version change: 1.1.0 to 1.2.0
+- Amendment rationale: MINOR because this amendment allows one release-wide
+  independent review for a serial implementation program while retaining automated
+  checks, TDD evidence, and a blocking final release gate.
 - Modified principles:
-  - Domain Isolation
-  - Test-First Delivery
-  - Migration Safety
+  - Small Owned Changes
+  - Development Workflow and Quality Gates
+  - Governance
 - Added principles: None
 - Removed principles: None
 - Added sections: None
@@ -18,11 +17,11 @@ Sync Impact Report
   - .specify/templates/spec-template.md: no update required; requirements and acceptance scenarios are already present
   - .specify/templates/tasks-template.md: no update required; testing and dependency guidance are already present
 - Migration and adoption plan:
-  - Existing commits and migrations are accepted as the project baseline.
-  - From this amendment's ratification onward, tasks or reviews MUST record red-phase
-    evidence before commits are squashed.
-  - Shared or applied migrations MUST NOT be edited; corrections MUST use new
-    migrations.
+  - Existing reviewed Wave 0 commits are accepted as the project baseline.
+  - Implementation batches retain automated checks but remain open until the final
+    release-wide independent review is complete.
+  - The release review MUST cover all specifications, security boundaries, UX flows,
+    migrations, documentation, and production readiness.
 -->
 # Twinkle Heart MVP Constitution
 
@@ -82,11 +81,13 @@ production MUST NOT silently fall back to local, mock, or in-memory adapters.
 
 ### VI. Small Owned Changes
 
-Each subagent MUST own a small, explicit set of paths for one defined change and MUST
-not edit outside that ownership without reassignment. Shared contracts, schemas,
+Each contributor MUST own a small, explicit set of paths for one defined change and
+MUST not edit outside that ownership without reassignment. Shared contracts, schemas,
 migrations, configuration, and lockfiles MUST have a named integration owner who
 coordinates and merges changes. Overlapping ownership MUST be resolved before work
-begins, and handoffs MUST identify changed contracts and verification performed.
+begins, and handoffs MUST identify changed contracts and verification performed. A
+single integration owner MAY implement sequential batches without per-batch
+independent review when all batches remain open until one blocking release-wide review.
 
 ### VII. Observable Recovery
 
@@ -112,7 +113,9 @@ integrity, or production fail-fast behavior.
 
 ## Development Workflow and Quality Gates
 
-Before a change is merged or its wave is closed, all of the following gates MUST pass:
+Before a change is merged or the release program is closed, all of the following gates
+MUST pass. Implementation batches MAY proceed after their automated checks pass, but
+they remain open until the final independent review:
 
 1. Formatting and lint checks complete without errors.
 2. Type checking completes without errors.
@@ -120,15 +123,16 @@ Before a change is merged or its wave is closed, all of the following gates MUST
    rules were introduced test-first.
 4. Acceptance tests map explicitly to the feature's acceptance criteria, and relevant
    Playwright core-journey tests pass.
-5. An independent reviewer verifies the change against this constitution, its stated
-   requirements, dependency boundaries, security assumptions, and migration impact.
+5. An independent reviewer verifies the complete integrated release against this
+   constitution, all stated requirements, dependency boundaries, security assumptions,
+   UX behavior, and migration impact.
 6. Documentation, examples, operational guidance, and decision records affected by
    the change are updated in the same wave.
 
-A failed or skipped gate MUST block wave closure unless an approved, documented
+A failed or skipped gate MUST block release closure unless an approved, documented
 exception satisfies the exception rules above. The integration owner MUST confirm
 acceptance traceability, shared-file coordination, and final verification results
-before declaring a wave complete.
+before declaring the implementation complete.
 
 ## Governance
 
@@ -146,8 +150,9 @@ PATCH for clarifications that do not change obligations. The amendment MUST upda
 version and last-amended date, and all dependent templates and guidance MUST be checked
 for consistency before ratification.
 
-Compliance MUST be reviewed at each wave boundary. The independent review and
-integration-owner confirmation are required evidence; recurring violations MUST be
-resolved through corrective work or a formal amendment rather than accepted by custom.
+Automated compliance checks MUST run at each implementation-batch boundary. One
+release-wide independent review and integration-owner confirmation are required before
+completion; recurring violations MUST be resolved through corrective work or a formal
+amendment rather than accepted by custom.
 
-**Version**: 1.1.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
+**Version**: 1.2.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30

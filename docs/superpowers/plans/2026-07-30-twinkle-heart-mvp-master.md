@@ -52,7 +52,7 @@ Wave 4  Feature 6: chatbot  ||  Feature 7: analytics
 Wave 5  Feature 8: async UX, E2E, security, docs, build
 ```
 
-Do not start a wave until the previous wave quality gate passes. Within a wave, dispatch only tasks with disjoint ownership.
+Treat waves as sequential implementation batches. Start the next batch after the previous batch's automated checks pass; keep every batch open until one release-wide independent review completes after all features are integrated.
 
 ### Task 0: Initialize GitHub Spec Kit
 
@@ -145,7 +145,7 @@ Principles:
 5. Secret Safety: no real secret enters git, client bundles, logs, fixtures, or docs; production fails fast instead of using local adapters.
 6. Small Owned Changes: one subagent owns explicit paths; shared contracts, schemas, migrations, configs, and lockfiles have an integration owner.
 7. Observable Recovery: loading, empty, error, retry, and submitting states are part of done; analytics failures never block core commerce.
-Quality gates: format, lint, typecheck, relevant unit/integration tests, acceptance traceability, independent review, and documentation updates all pass before a wave closes.
+Quality gates: format, lint, typecheck, relevant unit/integration tests, acceptance traceability, and documentation updates pass at each batch boundary. One independent review covers the complete integrated release before any batch or the program is declared complete.
 ```
 
 - [ ] **Step 2: Verify the constitution contains every principle**
@@ -425,7 +425,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 
 - [ ] **Step 1: Execute Wave 1**
 
-Follow `2026-07-30-01-foundation-auth.md`. Run its full quality gate and obtain independent spec and code-quality reviews.
+Follow `2026-07-30-01-foundation-auth.md`. Run its automated quality gate; defer independent spec and code-quality review until the complete release is integrated.
 
 - [ ] **Step 2: Execute Wave 2 in parallel where ownership is disjoint**
 
