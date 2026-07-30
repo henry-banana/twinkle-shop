@@ -2,13 +2,16 @@ import Link from "next/link";
 import { getDatabase } from "@/db/client";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { ProductRepository } from "@/server/products/repository";
+import { SettingsService } from "@/server/settings/service";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const products = await new ProductRepository(
-    await getDatabase(),
-  ).listPublicProducts({ bestseller: true });
+  const db = await getDatabase();
+  const [products, settings] = await Promise.all([
+    new ProductRepository(db).listPublicProducts({ bestseller: true }),
+    new SettingsService(db).getPublicSettings(),
+  ]);
   return (
     <main>
       <section className="page-shell grid min-h-[32rem] items-center gap-10 py-16 md:grid-cols-[1.15fr_.85fr]">
@@ -57,12 +60,12 @@ export default async function HomePage() {
           </p>
         </div>
         <div
-          className="space-y-4 rounded-3xl border border-pink-100 bg-white p-8"
+          className="scroll-mt-24 space-y-5 rounded-3xl border border-pink-100 bg-white p-8"
           id="faq"
         >
           <p className="eyebrow">FAQ</p>
           <h2 className="font-serif text-3xl font-bold">Câu hỏi thường gặp</h2>
-          <details>
+          <details className="border-b border-pink-100 pb-4">
             <summary className="cursor-pointer font-bold">
               Shop có nhận làm theo yêu cầu?
             </summary>
@@ -71,27 +74,64 @@ export default async function HomePage() {
               hệ để chốt màu và thời gian.
             </p>
           </details>
-          <details>
+          <details className="border-b border-pink-100 pb-4">
             <summary className="cursor-pointer font-bold">
-              Có thể nhận hàng trực tiếp?
+              Shop giao hàng và nhận tại cửa hàng thế nào?
             </summary>
             <p className="mt-2 text-stone-600">
-              Có. Chọn nhận tại cửa hàng ở bước thanh toán để xem địa chỉ hiện
-              hành.
+              Bạn có thể nhận tại cửa hàng, giao nội thành hoặc giao đi tỉnh.
+              Phí và địa chỉ nhận hiện hành được hiển thị ở bước thanh toán.
+            </p>
+          </details>
+          <details className="border-b border-pink-100 pb-4">
+            <summary className="cursor-pointer font-bold">
+              Shop hỗ trợ thanh toán thế nào?
+            </summary>
+            <p className="mt-2 text-stone-600">
+              Shop hỗ trợ COD và chuyển khoản. Nếu chuyển khoản, bạn tải ảnh xác
+              nhận ngay trong bước thanh toán để shop kiểm tra.
+            </p>
+          </details>
+          <details className="border-b border-pink-100 pb-4">
+            <summary className="cursor-pointer font-bold">
+              Sản phẩm thủ công cần bao lâu để hoàn thiện?
+            </summary>
+            <p className="mt-2 text-stone-600">
+              Thời gian phụ thuộc mẫu và số lượng. Với sản phẩm làm theo yêu
+              cầu, shop sẽ xác nhận lịch hoàn thiện trước khi bắt đầu.
+            </p>
+          </details>
+          <details>
+            <summary className="cursor-pointer font-bold">
+              Mình muốn đổi màu hoặc đặt mẫu riêng thì làm sao?
+            </summary>
+            <p className="mt-2 text-stone-600">
+              Nhắn Twinkle Heart qua Instagram để trao đổi màu, kích thước và
+              mẫu mong muốn trước khi đặt hàng.
             </p>
           </details>
         </div>
       </section>
-      <section className="page-shell pb-20" id="contact">
-        <div className="rounded-3xl bg-[var(--pink-dark)] p-8 text-white">
-          <p className="eyebrow text-pink-100">Liên hệ</p>
-          <h2 className="mt-2 font-serif text-3xl font-bold">
-            Cần một mẫu riêng?
-          </h2>
-          <p className="mt-3">
-            Nhắn Twinkle Heart qua Instagram ở cuối trang để trao đổi màu, kích
-            thước và thời gian hoàn thiện.
-          </p>
+      <section className="page-shell scroll-mt-24 pb-20" id="contact">
+        <div className="grid items-center gap-6 rounded-3xl bg-[var(--pink-dark)] p-8 text-white md:grid-cols-[1fr_auto]">
+          <div>
+            <p className="eyebrow text-pink-100">Liên hệ</p>
+            <h2 className="mt-2 font-serif text-3xl font-bold">
+              Cần một mẫu riêng?
+            </h2>
+            <p className="mt-3">
+              Nhắn Twinkle Heart để trao đổi màu, kích thước và thời gian hoàn
+              thiện. Shop sẽ phản hồi trước khi bắt đầu làm sản phẩm.
+            </p>
+          </div>
+          <a
+            className="button-secondary inline-flex rounded-full border-white bg-white px-6 text-center"
+            href={settings.instagram_url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Nhắn qua Instagram
+          </a>
         </div>
       </section>
     </main>
