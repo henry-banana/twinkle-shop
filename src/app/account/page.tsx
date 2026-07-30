@@ -26,6 +26,20 @@ export default async function AccountPage() {
           </div>
           <SignOutButton />
         </div>
+        {user.role === "ADMIN" && (
+          <section className="mt-8 border-t border-pink-200 pt-7">
+            <h2 className="font-serif text-2xl text-stone-900">Quản trị</h2>
+            <p className="mt-2 text-stone-600">
+              Truy cập trang quản trị để quản lý sản phẩm, đơn hàng và cài đặt.
+            </p>
+            <Link
+              className="button-primary mt-4 inline-flex"
+              href="/admin"
+            >
+              Vào trang quản trị
+            </Link>
+          </section>
+        )}
         <section className="mt-8 border-t border-pink-200 pt-7">
           <h2 className="font-serif text-2xl text-stone-900">Đơn hàng</h2>
           <p className="mt-2 text-stone-600">

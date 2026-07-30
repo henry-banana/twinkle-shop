@@ -42,6 +42,9 @@ export function ProductForm({
   const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<
+    Array<{ name: string; status: "uploading" | "done" | "error" }>
+  >([]);
   const [variants, setVariants] = useState<VariantDraft[]>(
     () =>
       product?.variants.map(({ id, name, priceOverride, isActive }) => ({
@@ -91,6 +94,11 @@ export function ProductForm({
         .filter(
           (image): image is File => image instanceof File && image.size > 0,
         );
+      if (images.length > 0) {
+        setUploadProgress(
+          images.map((img) => ({ name: (img as File).name, status: "uploading" as const })),
+        );
+      }
       for (const [index, image] of images.entries()) {
         const upload = new FormData();
         upload.set("file", image);
@@ -107,6 +115,10 @@ export function ProductForm({
           method: "POST",
           body: upload,
         });
+        const newStatus = uploadResponse.ok ? "done" : "error";
+        setUploadProgress((prev) =>
+          prev.map((item, i) => (i === index ? { ...item, status: newStatus } : item)),
+        );
         if (!uploadResponse.ok) {
           const uploadBody = await uploadResponse.json();
           throw new Error(
@@ -123,6 +135,7 @@ export function ProductForm({
       );
     } finally {
       setSaving(false);
+      setUploadProgress([]);
     }
   }
   return (
@@ -353,8 +366,48 @@ export function ProductForm({
           Bán chạy
         </label>
       </div>
+      {uploadProgress.length > 0 && (
+        <div className="space-y-2 rounded-2xl border border-pink-100 bg-pink-50 p-4">
+          <p className="text-sm font-semibold text-stone-700">Đang tải ảnh lên…</p>
+          {uploadProgress.map((item, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <span
+                className={[
+                  "text-lg leading-none",
+                  item.status === "done"
+                    ? "text-green-600"
+                    : item.status === "error"
+                      ? "text-red-600"
+                      : "animate-pulse text-stone-400",
+                ].join(" ")}
+              >
+                {item.status === "done" ? "✓" : item.status === "error" ? "✗" : "◌"}
+              </span>
+              <div className="flex-1">
+                <p className="truncate text-sm text-stone-700">{item.name}</p>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-pink-200">
+                  <div
+                    className={[
+                      "h-full rounded-full transition-all duration-500",
+                      item.status === "done"
+                        ? "w-full bg-green-500"
+                        : item.status === "error"
+                          ? "w-full bg-red-500"
+                          : "animate-[progress_1.5s_ease-in-out_infinite] bg-[var(--pink-dark)] w-2/3",
+                    ].join(" ")}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       <button className="button-primary rounded-full" disabled={saving}>
-        {saving ? "Đang lưu…" : "Lưu sản phẩm"}
+        {saving
+          ? uploadProgress.length > 0
+            ? `Đang tải ảnh (${uploadProgress.filter((p) => p.status === "done").length}/${uploadProgress.length})…`
+            : "Đang lưu…"
+          : "Lưu sản phẩm"}
       </button>
     </form>
   );
