@@ -1,9 +1,12 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { trackEvent } from "@/features/analytics/client";
 type Message = { id: string; from: "user" | "bot"; text: string };
 const messagesKey = "twinkle-heart:chatbot-messages";
 const sessionKey = "twinkle-heart:chatbot-session";
+const maximumStoredMessages = 50;
+const maximumVisibleMessages = 20;
+const minimumThinkingMs = 1_000;
 const suggestedQuestions = [
   "Phí giao hàng là bao nhiêu?",
   "Shop hỗ trợ thanh toán thế nào?",
@@ -24,12 +27,14 @@ function readMessages(): Message[] {
   try {
     const value = JSON.parse(sessionStorage.getItem(messagesKey) ?? "[]");
     return Array.isArray(value)
-      ? value.filter(
-          (item): item is Message =>
-            typeof item?.id === "string" &&
-            (item?.from === "user" || item?.from === "bot") &&
-            typeof item?.text === "string",
-        )
+      ? value
+          .filter(
+            (item): item is Message =>
+              typeof item?.id === "string" &&
+              (item?.from === "user" || item?.from === "bot") &&
+              typeof item?.text === "string",
+          )
+          .slice(-maximumStoredMessages)
       : [];
   } catch {
     return [];
@@ -43,10 +48,20 @@ export function ChatWidget() {
   const [sending, setSending] = useState(false);
   const [failedQuestion, setFailedQuestion] = useState<string>();
   const [sessionId] = useState(readSessionId);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const visibleMessages = messages.slice(-maximumVisibleMessages);
+  const hiddenMessageCount = messages.length - visibleMessages.length;
 
   useEffect(() => {
-    sessionStorage.setItem(messagesKey, JSON.stringify(messages.slice(-50)));
+    sessionStorage.setItem(
+      messagesKey,
+      JSON.stringify(messages.slice(-maximumStoredMessages)),
+    );
   }, [messages]);
+
+  useEffect(() => {
+    if (open) messagesEndRef.current?.scrollIntoView?.({ block: "end" });
+  }, [messages, open, sending]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -59,12 +74,17 @@ export function ChatWidget() {
     trackEvent("chatbot_question_submitted");
     setFailedQuestion(undefined);
     if (appendUser)
-      setMessages((value) => [
-        ...value,
-        { id: crypto.randomUUID(), from: "user", text },
-      ]);
+      setMessages((value) =>
+        [
+          ...value,
+          { id: crypto.randomUUID(), from: "user" as const, text },
+        ].slice(-maximumStoredMessages),
+      );
     setQuestion("");
     setSending(true);
+    const minimumThinking = new Promise<void>((resolve) =>
+      window.setTimeout(resolve, minimumThinkingMs),
+    );
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 4_000);
     try {
@@ -76,20 +96,30 @@ export function ChatWidget() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message);
-      setMessages((value) => [
-        ...value,
-        { id: crypto.randomUUID(), from: "bot", text: body.data.answer },
-      ]);
+      await minimumThinking;
+      setMessages((value) =>
+        [
+          ...value,
+          {
+            id: crypto.randomUUID(),
+            from: "bot" as const,
+            text: body.data.answer,
+          },
+        ].slice(-maximumStoredMessages),
+      );
     } catch {
+      await minimumThinking;
       setFailedQuestion(text);
-      setMessages((value) => [
-        ...value,
-        {
-          id: crypto.randomUUID(),
-          from: "bot",
-          text: "Mình đang gặp lỗi kết nối. Bạn thử gửi lại nhé.",
-        },
-      ]);
+      setMessages((value) =>
+        [
+          ...value,
+          {
+            id: crypto.randomUUID(),
+            from: "bot" as const,
+            text: "Mình đang gặp lỗi kết nối. Bạn thử gửi lại nhé.",
+          },
+        ].slice(-maximumStoredMessages),
+      );
     } finally {
       window.clearTimeout(timeout);
       setSending(false);
@@ -132,7 +162,12 @@ export function ChatWidget() {
                 </div>
               </div>
             )}
-            {messages.map((message) => (
+            {hiddenMessageCount > 0 && (
+              <p className="text-center text-xs text-stone-500">
+                Đang hiển thị 20 tin nhắn gần nhất.
+              </p>
+            )}
+            {visibleMessages.map((message) => (
               <p
                 key={message.id}
                 className={`max-w-[88%] rounded-2xl p-3 text-sm ${message.from === "user" ? "ml-auto bg-pink-100" : "bg-stone-100"}`}
@@ -140,7 +175,21 @@ export function ChatWidget() {
                 {message.text}
               </p>
             ))}
-            {sending && <p aria-label="Trợ lý đang trả lời">Đang trả lời…</p>}
+            {sending && (
+              <div
+                aria-label="Trợ lý đang suy nghĩ"
+                className="flex w-fit items-center gap-1 rounded-2xl bg-stone-100 px-4 py-3"
+              >
+                <span className="sr-only">Đang suy nghĩ…</span>
+                {[0, 1, 2].map((dot) => (
+                  <span
+                    key={dot}
+                    aria-hidden="true"
+                    className="h-2 w-2 animate-pulse rounded-full bg-stone-400"
+                  />
+                ))}
+              </div>
+            )}
             {failedQuestion && !sending && (
               <button
                 type="button"
@@ -150,6 +199,7 @@ export function ChatWidget() {
                 Thử gửi lại
               </button>
             )}
+            <div ref={messagesEndRef} />
           </div>
           <form
             onSubmit={submit}
