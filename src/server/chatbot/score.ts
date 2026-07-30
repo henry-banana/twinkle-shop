@@ -94,11 +94,17 @@ export function scoreKnowledge(
         containsSequence(questionTokens, tokenSequence(value)),
       ).length / uniqueKeywords.length
     : 0;
-  const exact = [entry.canonicalQuestion, ...entry.alternatives].some((value) =>
-    containsSequence(questionTokens, tokenSequence(value)),
-  )
-    ? 0.05
-    : 0;
+  const configuredPhrases = [entry.canonicalQuestion, ...entry.alternatives];
+  const strictExact = configuredPhrases.some(
+    (value) => normalizeQuestion(value).unaccented === question,
+  );
+  const exact = strictExact
+    ? 0.3
+    : configuredPhrases.some((value) =>
+          containsSequence(questionTokens, tokenSequence(value)),
+        )
+      ? 0.05
+      : 0;
   const priority = Math.min(Math.max(entry.priority, 0), 100) / 2000;
   const score = Math.min(
     1,

@@ -30,6 +30,14 @@ describe("ChatbotMatcher", () => {
     expect(result.answer).toMatch(/phí nội thành/i);
     expect(await db.select().from(chatbotQueries)).toHaveLength(1);
   });
+  it("welcomes a customer who sends a short greeting", async () => {
+    const result = await new ChatbotMatcher(db).query({
+      question: "hi",
+      sessionId: crypto.randomUUID(),
+    });
+    expect(result.result).toBe("MATCHED");
+    expect(result.answer).toMatch(/chào mừng.*Twinkle Heart/i);
+  });
   it("returns the configured fallback", async () => {
     const result = await new ChatbotMatcher(db).query({
       question: "một câu hoàn toàn không liên quan",

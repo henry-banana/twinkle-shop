@@ -141,15 +141,21 @@ test("customers cannot read another customer's order or admin APIs", async ({
 test("chatbot returns approved shipping guidance", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Mở trợ lý" }).click();
-  await page.getByLabel("Câu hỏi").fill("phí ship bao nhiêu");
-  await page.getByRole("button", { name: "Gửi" }).click();
+  await expect(page.getByLabel("Câu hỏi gợi ý")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Phí giao hàng là bao nhiêu?" })
+    .click();
   await expect(page.getByText(/phí nội thành và ngoại thành/i)).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Mở trợ lý" }).click();
   await expect(
-    page.getByText("phí ship bao nhiêu", { exact: true }),
+    page.getByText("Phí giao hàng là bao nhiêu?", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText(/phí nội thành và ngoại thành/i)).toBeVisible();
+
+  await page.getByLabel("Câu hỏi").fill("hi");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  await expect(page.getByText(/chào mừng.*Twinkle Heart/i)).toBeVisible();
 
   await page.getByLabel("Câu hỏi").fill("câu hỏi hoàn toàn chưa được cấu hình");
   await page.getByRole("button", { name: "Gửi" }).click();

@@ -4,6 +4,11 @@ import { trackEvent } from "@/features/analytics/client";
 type Message = { id: string; from: "user" | "bot"; text: string };
 const messagesKey = "twinkle-heart:chatbot-messages";
 const sessionKey = "twinkle-heart:chatbot-session";
+const suggestedQuestions = [
+  "Phí giao hàng là bao nhiêu?",
+  "Shop hỗ trợ thanh toán thế nào?",
+  "Shop có nhận làm theo yêu cầu không?",
+];
 
 function readSessionId() {
   if (typeof window === "undefined") return crypto.randomUUID();
@@ -105,9 +110,24 @@ export function ChatWidget() {
             aria-live="polite"
           >
             {messages.length === 0 && (
-              <p className="text-sm text-stone-500">
-                Hỏi mình về giao hàng, thanh toán hoặc sản phẩm nhé!
-              </p>
+              <div className="space-y-3">
+                <p className="text-sm text-stone-600">
+                  Hỏi mình về giao hàng, thanh toán hoặc sản phẩm nhé!
+                </p>
+                <div className="flex flex-wrap gap-2" aria-label="Câu hỏi gợi ý">
+                  {suggestedQuestions.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      disabled={sending}
+                      className="rounded-full border border-pink-200 bg-pink-50 px-3 py-2 text-left text-xs font-semibold text-[var(--pink-dark)] transition hover:border-[var(--pink-dark)] hover:bg-pink-100 disabled:opacity-50"
+                      onClick={() => void send(suggestion)}
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             {messages.map((message) => (
               <p

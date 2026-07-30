@@ -42,6 +42,16 @@ const entries = [
     category: "Giao hàng",
     priority: 60,
   },
+  {
+    intentKey: "greeting",
+    canonicalQuestion: "Xin chào Twinkle Heart",
+    alternatives: ["hi", "hello", "xin chào", "chào shop"],
+    keywords: ["xin chào", "chào shop"],
+    answer:
+      "Chào mừng bạn đến với Twinkle Heart! Mình có thể giúp bạn tìm hiểu về phí giao hàng, thanh toán hoặc sản phẩm làm theo yêu cầu.",
+    category: "Chào hỏi",
+    priority: 50,
+  },
 ];
 export async function seedChatbot(db: PgliteAppDatabase) {
   for (const entry of entries)
