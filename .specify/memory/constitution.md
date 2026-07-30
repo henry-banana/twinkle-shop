@@ -1,19 +1,16 @@
 <!--
 Sync Impact Report
-- Version change: template to 1.0.0
-- Modified principles: None; initial ratification
-- Added principles:
-  - Server Trust Boundary
+- Version change: 1.0.0 to 1.0.1
+- Amendment rationale: Clarify permitted domain dependencies, ordered migration
+  repeatability and immutability, and acceptable test-first evidence without changing
+  the principles' normative intent.
+- Modified principles:
   - Domain Isolation
   - Test-First Delivery
   - Migration Safety
-  - Secret Safety
-  - Small Owned Changes
-  - Observable Recovery
-- Added sections:
-  - Engineering Constraints
-  - Development Workflow and Quality Gates
-  - Governance
+- Added principles: None
+- Removed principles: None
+- Added sections: None
 - Removed sections: None
 - Templates requiring updates:
   - .specify/templates/plan-template.md: no update required; Constitution Check is already present
@@ -37,27 +34,37 @@ sources; client assertions MUST NOT override them.
 ### II. Domain Isolation
 
 Pages and components MUST depend on domain services rather than provider SDKs or
-provider-specific data shapes. Domain services MUST depend only on repository or
-storage interfaces. Provider adapters MUST implement those interfaces at the system
-boundary and MUST NOT leak imports, types, configuration, or behavior into pages or
-components. Reviews MUST reject dependency direction violations.
+provider-specific data shapes. Domain services MAY depend on domain types, Zod or
+validation schemas, auth or session abstractions, clock or transaction abstractions,
+and pure utilities. Persistence and external providers MUST be accessed only through
+provider-neutral repository or storage interfaces. Provider adapters MUST implement
+those interfaces at the system boundary and MUST NOT leak imports, types,
+configuration, or behavior into pages or components. Reviews MUST reject dependency
+direction violations.
 
 ### III. Test-First Delivery
 
 Every domain rule MUST begin with a failing Vitest unit or integration test that
-demonstrates the intended behavior before implementation begins. Contributors MUST
-then follow a red-green-refactor cycle and retain the test as regression coverage.
-Every feature MUST end with acceptance tests traceable to its acceptance criteria,
-and core customer and operator journeys MUST be exercised with Playwright.
+demonstrates the intended behavior before implementation begins. Acceptable red-phase
+evidence MUST be a preserved red and green commit sequence, captured failing command
+or CI output, or a reviewer-recorded observation made before implementation.
+Contributors MUST then follow a red-green-refactor cycle and retain the test as
+regression coverage. Commits MAY be squashed only after the review evidence is retained
+in the task or review record. Every feature MUST end with acceptance tests traceable to
+its acceptance criteria, and core customer and operator journeys MUST be exercised
+with Playwright.
 
 ### IV. Migration Safety
 
 All database schema changes MUST use generated Drizzle migrations. Each migration
-MUST be reviewed, repeatable from a clean database, and applied in production rather
-than replaced by manual schema edits or direct pushes. Order history and products
-referenced by historical records MUST never be destructively removed; retirement
-MUST use archival, soft deletion, or another history-preserving approach. A migration
-MUST include a verified rollback or forward-recovery procedure before approval.
+MUST be reviewed and applied in production rather than replaced by manual schema edits
+or direct pushes. The complete ordered migration history MUST apply successfully and
+deterministically to a clean database; a later migration is not required to run alone.
+Migration files MUST remain immutable after they are shared or applied. Order history
+and products referenced by historical records MUST never be destructively removed;
+retirement MUST use archival, soft deletion, or another history-preserving approach.
+A migration MUST include a verified rollback or forward-recovery procedure before
+approval.
 
 ### V. Secret Safety
 
@@ -137,4 +144,4 @@ Compliance MUST be reviewed at each wave boundary. The independent review and
 integration-owner confirmation are required evidence; recurring violations MUST be
 resolved through corrective work or a formal amendment rather than accepted by custom.
 
-**Version**: 1.0.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
+**Version**: 1.0.1 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
