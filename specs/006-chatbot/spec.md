@@ -24,6 +24,9 @@ A visitor or customer asks a question in Vietnamese. The system preserves the or
 2. **Given** equivalent Vietnamese questions with and without diacritics, **When** each is matched, **Then** normalization supports comparable candidate discovery while preserving each original question.
 3. **Given** the same active knowledge, threshold, and question, **When** matching repeats, **Then** the same result type, best entry, and score are returned.
 4. **Given** a matched entry defines related products, **When** the answer is displayed, **Then** only those defined related products may be offered.
+5. **Given** the normalized query tokens are `phi ship` and an entry keyword is `phí ship`, **When** keyword overlap is scored, **Then** the unaccented token sequences match exactly.
+6. **Given** the query contains token `shipping` and an entry keyword is `ship`, **When** keyword overlap is scored, **Then** the keyword does not match as a substring.
+7. **Given** a canonical or alternative phrase occurs only inside a larger token, **When** exact-phrase bonus is evaluated, **Then** no bonus is awarded; the bonus applies only to a complete contiguous token sequence with whitespace boundaries.
 
 ---
 
@@ -152,14 +155,16 @@ Normalization applies identically to the question, canonical questions, alternat
 6. Collapse whitespace again and trim. This is the accented normalized form.
 7. Derive the unaccented form by applying Unicode NFD, removing all combining marks, mapping `đ` to `d`, then returning to NFC.
 
-Keywords use these same steps and form unique accented/unaccented sets; duplicate normalized keywords count once. For each active entry, all similarities and components are normalized to `[0,1]` before weighting:
+Each accented and unaccented normalized form is split on its single spaces into an ordered token sequence and a unique token set. Each configured keyword is normalized into its own accented and unaccented token sequence; duplicate normalized keyword sequences count once in the corresponding unique keyword set. A single-token keyword matches only an equal complete question token, and a multiword keyword matches only an equal contiguous question-token sequence. Keyword matching never uses arbitrary string substrings.
+
+For each active entry, all similarities and components are normalized to `[0,1]` before weighting:
 
 `score = clamp(0.45 × canonical_trigram + 0.25 × best_alternative_trigram + 0.20 × unique_keyword_overlap + exact_phrase_bonus + priority_bonus, 0, 1)`
 
 - `canonical_trigram` is `max(pg_trgm(question_accented, canonical_accented), pg_trgm(question_unaccented, canonical_unaccented))`.
 - Each alternative similarity is the same maximum of accented and unaccented `pg_trgm` values; `best_alternative_trigram` is the highest such value, or 0 when none exists.
-- `unique_keyword_overlap` is the fraction of the entry's unique normalized keyword set present in the corresponding normalized question; duplicate keywords count once and an entry with no keywords contributes 0.
-- `exact_phrase_bonus` is `0.05` when the normalized canonical or any normalized alternative occurs as an exact phrase, otherwise 0; it never exceeds 5%.
+- `accentedRatio = matched unique accented keyword sequences ÷ max(1, total unique configured accented keyword sequences)` and `unaccentedRatio` is computed identically from unaccented sequences. `unique_keyword_overlap = max(accentedRatio, unaccentedRatio)`. Thus query `phi ship` matches keyword `phí ship` through the unaccented ratio, while keyword `ship` does not match question token `shipping`.
+- `exact_phrase_bonus` is `0.05` iff the normalized canonical or any normalized alternative appears as an equal complete contiguous token sequence within the normalized question in either the accented-to-accented pair or unaccented-to-unaccented pair. It is 0 for a string occurring only inside a token and never exceeds 5%.
 - `priority_bonus` is `priority ÷ 100 × 0.05` for the allowed 0–100 priority; it never exceeds 5%.
 - The final score is clamped to `[0,1]`, compared inclusively with the authoritative threshold, then ordered by the tie-break contract.
 
@@ -177,12 +182,13 @@ Keywords use these same steps and form unique accented/unaccented sets; duplicat
 - **SC-001**: Scores for reference cases equal the specified weighted formula after clamping; scores at `0.55` match under the default threshold, while scores below `0.55` return only the configured fallback.
 - **SC-002**: Repeating each case 100 times against unchanged data produces the same result type, entry ID, and score, including ties resolved by score, priority, canonical similarity, then immutable ID.
 - **SC-003**: NFC/NFD, uppercase/lowercase, punctuation, repeated-whitespace, `đ`/`d`, and accented/unaccented Vietnamese cases produce the exact specified normalized forms while preserving original text; duplicate normalized keywords never increase overlap.
-- **SC-009**: Exhaustive scoring and any optimized mode return the identical winning entry, score, threshold result, and tie order for all active-entry sets through 5,000, including a case where the winner would be excluded by an inexact similarity cutoff.
 - **SC-004**: Verification observes zero calls to generative AI/LLM providers and zero generated or combined answer text.
 - **SC-005**: With 5,000 active entries and 10 concurrent requests, matching response time is p95 at or below 1 second; no request transfers the full knowledge set, and requests reaching the default 3,000 ms timeout stop thinking and offer retry.
 - **SC-006**: Exactly one Chatbot Query write is attempted for every accepted valid `MATCHED` or `FALLBACK` question; persistence failure never suppresses delivery, emits no sensitive warning data, and marks admin query-derived data degraded/unavailable.
 - **SC-007**: Mixed-file import preview reports 100% of invalid rows with row-level errors and performs zero writes until confirmation; a failed confirmed import never reports silent partial success.
 - **SC-008**: Matcher failure and timeout scenarios stop processing feedback, preserve the question, restore input, and offer retry in 100% of integrated scenarios.
+- **SC-009**: Exhaustive scoring and any optimized mode return the identical winning entry, score, threshold result, and tie order for all active-entry sets through 5,000, including a case where the winner would be excluded by an inexact similarity cutoff.
+- **SC-010**: Keyword and phrase reference cases produce exact scalar outcomes: `phi ship` matches keyword `phí ship` only through the unaccented ratio; `ship` does not match token `shipping`; and phrase bonus is awarded only for a complete contiguous token sequence.
 
 ## Assumptions and Dependencies
 

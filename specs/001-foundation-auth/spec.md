@@ -174,6 +174,8 @@ The first 12 keys preserve `FR-SET-001`; the pickup/delivery labels and optional
 - **SC-009**: An authorized admin can read and edit all 17 settings, and every dependent surface observes the same current values without a second independently maintained copy.
 - **SC-010**: Invalid settings and non-admin settings-administration requests persist zero changes and return the shared predictable error structure in 100% of representative scenarios.
 - **SC-011**: Public settings reads expose 100% of required non-sensitive consumer values and zero protected environment values or administration-only data.
+- **SC-012**: Account identity displays name, normalized email, order-history access, and sign-out action with zero password hashes or session secrets in the response.
+- **SC-013**: Lightweight abuse verification reaches the Feature 008 default limit for failed login and excessive registration without revealing whether an account exists.
 
 ## Assumptions and Dependencies
 
@@ -194,7 +196,7 @@ The first 12 keys preserve `FR-SET-001`; the pickup/delivery labels and optional
 | `FR-AUTH-001` | Source 6.3 / approved auth design | Story 1 scenarios 1–4; SC-001–SC-002 |
 | `FR-AUTH-002` | Source 6.3 / approved auth design | Story 2 scenarios 1–2; SC-003 |
 | `FR-AUTH-003` | Source 6.3 / approved auth design | Story 2 scenarios 1, 3–4; SC-004, SC-006 |
-| `FR-AUTH-004` | Source 6.3 / approved auth design | Story 3 scenario 1; SC-007 |
+| `FR-AUTH-004` | Source 6.3 / approved auth design | Story 3 scenario 1; SC-012 |
 | `FR-AUTH-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–2; Story 2 scenarios 1–4; SC-007 |
 | `FR-AUTH-X-002` | Approved design or deterministic extension described by this requirement | Story 1 independent test; Story 2 scenario 1; SC-004 |
 | `FR-AUTH-X-003` | Approved design or deterministic extension described by this requirement | Story 4 scenarios 1–2; SC-006–SC-007 |
@@ -204,10 +206,10 @@ The first 12 keys preserve `FR-SET-001`; the pickup/delivery labels and optional
 | `FR-AUTH-X-006` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 2–5; SC-009–SC-011 |
 | `SEC-001` | Source security section 10 | Story 1 scenario 1 and Story 3 scenario 1; SC-001, SC-006 |
 | `SEC-002` | Source security section 10 | Story 3 scenario 2 and Story 5 scenario 4; SC-005, SC-010 |
-| `SEC-003` | Source security section 10 | Story 3 scenarios 2–3; SC-005 |
+| `SEC-003` | Source security section 10 | Foundation identity contract consumed by Feature 004 Story 3 scenarios 1–2; Feature 004 SC-005 |
 | `SEC-004` | Source security section 10 | Story 1 scenarios 2–4 and Story 4 scenario 1; SC-002, SC-007 |
 | `SEC-007` | Source security section 10 | Story 4 scenarios 2–3; SC-006, SC-008 |
-| `SEC-008` | Source security section 10 | Authentication rate-limit edge case; SC-003 |
+| `SEC-008` | Source security section 10 | Authentication rate-limit edge case; Feature 008 Story 5 scenario 1; SC-013 and Feature 008 SC-007 |
 | `SEC-009` | Source security section 10 | Story 4 scenario 2; SC-006 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

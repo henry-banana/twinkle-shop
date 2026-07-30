@@ -77,6 +77,7 @@ An admin pages, searches, filters, and inspects all orders, reviews private tran
 3. **Given** status saving is in progress, **When** the admin activates the control again, **Then** duplicate updates are prevented.
 4. **Given** a status save fails, **When** the error appears, **Then** the prior visible state is restored and retry is available.
 5. **Given** a customer calls an admin order operation directly, **When** authorization is evaluated, **Then** access is denied.
+6. **Given** an admin views any order, **When** ordinary administration actions are evaluated, **Then** no physical-delete action is available; cancellation or controlled test marking is used instead.
 
 ---
 
@@ -177,6 +178,7 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 - **SC-009**: Invalid cross-owner, wrong-category, incomplete, already-linked, or wrong-state replacement attempts change zero proof references and zero proof/order statuses.
 - **SC-010**: Every successful replacement retains the prior proof/review as immutable history, leaves exactly one active revision, and protects all order-linked revisions from normal deletion for the order lifetime.
 - **SC-011**: Failed or losing concurrent replacements preserve the prior active revision; any unlinked new asset remains identifiable as temporary and cleanup-eligible rather than becoming an untracked orphan.
+- **SC-012**: Ordinary admin behavior performs zero physical order deletions and presents no physical-delete action for any order state.
 
 ## Assumptions and Dependencies
 
@@ -201,7 +203,7 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 | `FR-ORD-003` | Source 6.5 / order design | Story 3 scenarios 1–2; SC-005 |
 | `FR-ORD-004` | Source 6.5 / order design | Story 3 scenarios 3–4; Story 3 independent test |
 | `FR-ORD-005` | Source 6.5 / order design | Story 4 scenario 2; SC-006 |
-| `FR-ORD-006` | Source 6.5 / order design | Order-deletion edge case; SC-010 |
+| `FR-ORD-006` | Source 6.5 / order design | Story 4 scenario 6 and order-deletion edge case; SC-012 |
 | `FR-ADM-ORD-001` | Source 6.9 | Story 4 scenario 1; Story 4 independent test |
 | `FR-ADM-ORD-002` | Source 6.9 | Story 4 scenario 2 and Story 5 scenarios 1–2, 4; SC-006–SC-007 |
 | `FR-ADM-ORD-003` | Source 6.9 | Story 4 scenarios 3–4; SC-006 |
