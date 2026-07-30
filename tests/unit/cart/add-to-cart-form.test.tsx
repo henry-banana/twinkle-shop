@@ -46,8 +46,6 @@ describe("AddToCartForm", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Đã thêm Nơ đan len – Hồng Dâu Tây vào giỏ.",
     );
-    expect(
-      screen.getByRole("button", { name: "Đã thêm ✓" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Đã thêm ✓" })).toBeVisible();
   });
 });

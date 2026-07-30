@@ -114,7 +114,10 @@ export function ChatWidget() {
                 <p className="text-sm text-stone-600">
                   Hỏi mình về giao hàng, thanh toán hoặc sản phẩm nhé!
                 </p>
-                <div className="flex flex-wrap gap-2" aria-label="Câu hỏi gợi ý">
+                <div
+                  className="flex flex-wrap gap-2"
+                  aria-label="Câu hỏi gợi ý"
+                >
                   {suggestedQuestions.map((suggestion) => (
                     <button
                       key={suggestion}
