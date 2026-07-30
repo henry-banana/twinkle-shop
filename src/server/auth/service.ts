@@ -1,12 +1,7 @@
 import type { ZodError } from "zod";
 
 import type { PgliteAppDatabase } from "@/db/client";
-import {
-  loginSchema,
-  registerSchema,
-  type LoginInput,
-  type RegisterInput,
-} from "@/lib/validation/auth";
+import { loginSchema, registerSchema } from "@/lib/validation/auth";
 
 import { hashPassword, verifyPassword } from "./password";
 import { SessionRepository } from "./session-repository";
@@ -53,7 +48,7 @@ export class AuthService {
     this.sessions = new SessionRepository(db);
   }
 
-  async register(input: RegisterInput) {
+  async register(input: unknown) {
     const parsed = registerSchema.safeParse(input);
     if (!parsed.success) throw validationError(parsed.error);
 
@@ -87,7 +82,7 @@ export class AuthService {
     }
   }
 
-  async login(input: LoginInput) {
+  async login(input: unknown) {
     const parsed = loginSchema.safeParse(input);
     if (!parsed.success) throw validationError(parsed.error);
 

@@ -12,7 +12,7 @@ const migrationsFolder = "drizzle";
 
 export type PgliteAppDatabase = ReturnType<typeof createPgliteDatabase>;
 export type NeonAppDatabase = ReturnType<typeof createNeonDatabase>;
-export type AppDatabase = PgliteAppDatabase | NeonAppDatabase;
+export type AppDatabase = PgliteAppDatabase;
 
 function createPgliteDatabase(client: PGlite) {
   return pgliteDrizzle({ client, schema });
@@ -24,7 +24,7 @@ function createNeonDatabase(databaseUrl: string) {
 
 let localDatabase:
   | { db: PgliteAppDatabase; client: PGlite }
-  | { db: NeonAppDatabase }
+  | { db: AppDatabase }
   | undefined;
 
 export async function getDatabase(): Promise<AppDatabase> {
@@ -32,7 +32,10 @@ export async function getDatabase(): Promise<AppDatabase> {
 
   const env = parseServerEnv(process.env);
   if (env.DATABASE_ADAPTER === "neon") {
-    const db = createNeonDatabase(env.DATABASE_URL!);
+    // Both Drizzle PostgreSQL drivers expose the same relational query surface. Their
+    // query-result HKTs are invariant, so normalize that driver-only type difference at
+    // this boundary rather than leaking a union through every domain repository.
+    const db = createNeonDatabase(env.DATABASE_URL!) as unknown as AppDatabase;
     localDatabase = { db };
     return db;
   }
