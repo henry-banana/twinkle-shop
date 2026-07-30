@@ -191,23 +191,23 @@ The first 12 keys preserve `FR-SET-001`; the pickup/delivery labels and optional
 
 | Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-AUTH-001` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-002` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-003` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-004` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
-| `FR-SET-001` | Source 6.10 and data 8.13 | Stories 1–5; SC-001–SC-011 |
-| `FR-AUTH-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
-| `SEC-001` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
-| `SEC-002` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
-| `SEC-003` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
-| `SEC-004` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
-| `SEC-007` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
-| `SEC-008` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
-| `SEC-009` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-001` | Source 6.3 / approved auth design | Story 1 scenarios 1–4; SC-001–SC-002 |
+| `FR-AUTH-002` | Source 6.3 / approved auth design | Story 2 scenarios 1–2; SC-003 |
+| `FR-AUTH-003` | Source 6.3 / approved auth design | Story 2 scenarios 1, 3–4; SC-004, SC-006 |
+| `FR-AUTH-004` | Source 6.3 / approved auth design | Story 3 scenario 1; SC-007 |
+| `FR-AUTH-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–2; Story 2 scenarios 1–4; SC-007 |
+| `FR-AUTH-X-002` | Approved design or deterministic extension described by this requirement | Story 1 independent test; Story 2 scenario 1; SC-004 |
+| `FR-AUTH-X-003` | Approved design or deterministic extension described by this requirement | Story 4 scenarios 1–2; SC-006–SC-007 |
+| `FR-AUTH-X-004` | Approved design or deterministic extension described by this requirement | Story 1 scenarios 2–4 and Story 3 scenarios 2–3; SC-002, SC-005 |
+| `FR-AUTH-X-005` | Approved design or deterministic extension described by this requirement | Story 4 scenario 3; SC-008 |
+| `FR-SET-001` | Source 6.10 and data 8.13 | Story 5 scenarios 1–5; SC-009–SC-011 |
+| `FR-AUTH-X-006` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 2–5; SC-009–SC-011 |
+| `SEC-001` | Source security section 10 | Story 1 scenario 1 and Story 3 scenario 1; SC-001, SC-006 |
+| `SEC-002` | Source security section 10 | Story 3 scenario 2 and Story 5 scenario 4; SC-005, SC-010 |
+| `SEC-003` | Source security section 10 | Story 3 scenarios 2–3; SC-005 |
+| `SEC-004` | Source security section 10 | Story 1 scenarios 2–4 and Story 4 scenario 1; SC-002, SC-007 |
+| `SEC-007` | Source security section 10 | Story 4 scenarios 2–3; SC-006, SC-008 |
+| `SEC-008` | Source security section 10 | Authentication rate-limit edge case; SC-003 |
+| `SEC-009` | Source security section 10 | Story 4 scenario 2; SC-006 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

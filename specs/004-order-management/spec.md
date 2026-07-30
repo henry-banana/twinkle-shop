@@ -30,18 +30,18 @@ A signed-in customer submits cart identities and checkout choices. The order aut
 
 ### User Story 2 - Recover Cleanly from Failed Creation (Priority: P1)
 
-If validation, availability, proof linking, or persistence fails, no partial order is reported, the client can retry, and any unlinked uploaded proof is cleaned immediately or explicitly made eligible for cleanup.
+If validation, availability, proof linking, or persistence fails, the order authority returns no successful result, commits no partial order, and provides a typed retryable or corrective error. Any unlinked uploaded proof is removed or made eligible for cleanup.
 
-**Why this priority**: Failure consistency prevents ghost orders, lost carts, and orphaned private files.
+**Why this priority**: Authoritative failure consistency prevents ghost orders, partial records, and orphaned private files; Features 003 and 008 own presentation and recovery composition.
 
-**Independent Test**: Inject a failure at each persistence stage and verify rollback, stable error results, no success response, retry behavior, and cleanup handoff.
+**Independent Test**: Cause validation, availability, proof-linking, and persistence failures and verify no authoritative success result, atomic rollback, typed retryable/corrective outcomes, idempotent retry disposition, and cleanup handoff.
 
 **Acceptance Scenarios**:
 
-1. **Given** the server rejects order creation, **When** the error is returned, **Then** the cart and checkout form remain available and the success page is not displayed.
-2. **Given** order persistence fails after some writes begin, **When** the operation ends, **Then** no partial order, item set, proof link, or status history is committed.
-3. **Given** a proof was uploaded but cannot be linked because order creation fails, **When** cleanup is evaluated, **Then** it is removed immediately or marked as unlinked and eligible for cleanup.
-4. **Given** a prior logical attempt failed without creating an order, **When** retry is permitted, **Then** the customer can retry without risking an unreported duplicate.
+1. **Given** trusted validation or availability rejects order creation, **When** the operation returns, **Then** no successful order result is returned and the typed error identifies whether correction or retry is required.
+2. **Given** order persistence fails after writes begin, **When** the operation ends, **Then** no partial order, item set, proof revision, or status history is committed and no successful result is returned.
+3. **Given** a proof was uploaded but cannot be linked because order creation fails, **When** cleanup is evaluated, **Then** the unlinked asset is removed immediately or explicitly marked temporary and cleanup-eligible.
+4. **Given** a prior logical attempt failed without creating an order, **When** its submission identity is retried, **Then** the authority either permits the retry or returns a typed conflict without creating an unreported duplicate.
 
 ---
 
@@ -135,7 +135,7 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 - **FR-CHK-005 Server-side order calculation**: At submission, the order authority MUST load current products and variants, reject inactive or invalid selections, use trusted catalog prices rather than browser prices, calculate subtotal, derive shipping fee from the selected configured delivery method, calculate final total, validate proof requirements and ownership, and generate a unique human-readable order code.
 - **FR-CHK-006 Idempotent submission**: Repeated clicks, retries, and slow-network replays MUST NOT create duplicate orders. Duplicate protection MUST be authoritative and customer-scoped; a repeated completed logical submission MUST resolve to the existing successful result.
 - **FR-CHK-007 Successful order**: Successful creation MUST commit the order, all order-item snapshots, applicable initial proof revision, and initial status/history as one complete result; save the initial status; attempt an `order_created` analytics event; and return the authoritative persisted order code and server-calculated summary. Feature 003 solely owns clearing the browser cart after receiving that result.
-- **FR-CHK-008 Failed order**: Failed creation MUST return a clear retryable or corrective error, MUST NOT report success or clear client state, and MUST cause an uploaded orphan proof to be removed immediately or marked for cleanup through Feature 005.
+- **FR-CHK-008 Failed order**: Failed creation MUST return a typed retryable or corrective error, MUST NOT return an authoritative successful order result, MUST commit no partial order records, and MUST cause an unlinked uploaded proof to be removed immediately or marked temporary and cleanup-eligible through Feature 005. Feature 003 owns cart/form/success-page presentation; Feature 008 verifies end-to-end recovery.
 - **FR-ORD-001 Order statuses**: The only MVP order statuses are `PENDING_CONFIRMATION`, `CONFIRMED`, `PREPARING`, `SHIPPING`, `COMPLETED`, and `CANCELLED`. Initial status MUST be `PENDING_CONFIRMATION`. Allowed transitions are `PENDING_CONFIRMATION` to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `SHIPPING` or `CANCELLED`; and `SHIPPING` to `COMPLETED`. `COMPLETED` and `CANCELLED` are terminal.
 - **FR-ORD-002 Payment-proof review**: Bank-transfer proof MUST begin unverified as `UPLOADED`; admin MUST be able to view it privately and mark it `ACCEPTED` or `REJECTED`; rejection MAY retain an internal note; and customers MUST see a simple proof state. The exact proof states are `NOT_REQUIRED`, `UPLOADED`, `ACCEPTED`, and `REJECTED`. A customer MAY replace a rejected proof for their own bank-transfer order; successful ownership/readiness validation and atomic relinking MUST produce `REJECTED -> UPLOADED`, preserve the superseded revision and its review immutably, make the replacement available for renewed admin review, and MUST NOT change order status automatically.
 - **FR-ORD-003 Customer order history**: Customers MUST view only their own order summaries, each showing order code, creation time, total, payment method, and current status.
@@ -192,24 +192,24 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 
 | Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-CHK-005` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
-| `FR-CHK-006` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
-| `FR-CHK-007` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
-| `FR-CHK-008` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-001` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-002` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-003` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-004` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-005` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-006` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
-| `FR-ADM-ORD-001` | Source 6.9 | Stories 1–6; SC-001–SC-011 |
-| `FR-ADM-ORD-002` | Source 6.9 | Stories 1–6; SC-001–SC-011 |
-| `FR-ADM-ORD-003` | Source 6.9 | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
-| `SEC-005` | Source security section 10 | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
-| `FR-ORD-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
+| `FR-CHK-005` | Source 6.4 / checkout design | Story 1 scenarios 1–2, 4–5; SC-001–SC-002 |
+| `FR-CHK-006` | Source 6.4 / checkout design | Story 1 scenario 3 and Story 2 scenario 4; SC-003 |
+| `FR-CHK-007` | Source 6.4 / checkout design | Story 1 scenarios 1, 5; SC-001, SC-008 |
+| `FR-CHK-008` | Source 6.4 / checkout design | Story 2 scenarios 1–4; SC-004, SC-011 |
+| `FR-ORD-001` | Source 6.5 / order design | Story 4 scenarios 2–4; SC-006 |
+| `FR-ORD-002` | Source 6.5 / order design | Story 5 scenarios 1–3 and Story 6 scenarios 1–5; SC-007, SC-009–SC-011 |
+| `FR-ORD-003` | Source 6.5 / order design | Story 3 scenarios 1–2; SC-005 |
+| `FR-ORD-004` | Source 6.5 / order design | Story 3 scenarios 3–4; Story 3 independent test |
+| `FR-ORD-005` | Source 6.5 / order design | Story 4 scenario 2; SC-006 |
+| `FR-ORD-006` | Source 6.5 / order design | Order-deletion edge case; SC-010 |
+| `FR-ADM-ORD-001` | Source 6.9 | Story 4 scenario 1; Story 4 independent test |
+| `FR-ADM-ORD-002` | Source 6.9 | Story 4 scenario 2 and Story 5 scenarios 1–2, 4; SC-006–SC-007 |
+| `FR-ADM-ORD-003` | Source 6.9 | Story 4 scenarios 3–4; SC-006 |
+| `FR-ORD-X-001` | Approved design or deterministic extension described by this requirement | Story 3 scenarios 1–2, Story 5 scenario 4, and Story 6 scenarios 3–4; SC-005, SC-009 |
+| `SEC-005` | Source security section 10 | Story 1 scenario 2; SC-002 |
+| `FR-ORD-X-002` | Approved design or deterministic extension described by this requirement | Story 1 scenario 1 and Story 2 scenario 2; SC-001, SC-004 |
+| `FR-ORD-X-003` | Approved design or deterministic extension described by this requirement | Analytics-failure edge case; SC-008 |
+| `FR-ORD-X-004` | Approved design or deterministic extension described by this requirement | Story 6 scenarios 1–4; SC-010–SC-011 |
+| `FR-ORD-X-005` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 1–2 and Story 6 scenarios 1–2, 5; SC-007, SC-010 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

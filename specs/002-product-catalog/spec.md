@@ -152,17 +152,17 @@ A development or demo operator loads six existing Twinkle Heart sample products 
 
 | Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-STO-001` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
-| `FR-STO-002` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
-| `FR-STO-003` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
-| `FR-STO-004` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
-| `FR-ADM-PROD-001` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
-| `FR-ADM-PROD-002` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
-| `FR-ADM-PROD-003` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
-| `FR-ADM-PROD-004` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
-| `FR-STO-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-STO-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-STO-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-ADM-PROD-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-STO-001` | Source 6.1 / catalog design | Story 1 scenario 2; SC-002 |
+| `FR-STO-002` | Source 6.1 / catalog design | Story 1 scenarios 1, 3–4; SC-001, SC-003 |
+| `FR-STO-003` | Source 6.1 / catalog design | Story 2 scenarios 1–3; SC-004–SC-005 |
+| `FR-STO-004` | Source 6.1 / catalog design | Story 2 scenario 4 and Story 3 scenario 4; SC-008 |
+| `FR-ADM-PROD-001` | Source 6.8 / catalog admin design | Story 3 scenario 1; Story 3 independent test |
+| `FR-ADM-PROD-002` | Source 6.8 / catalog admin design | Story 3 scenarios 2, 4; Story 3 independent test |
+| `FR-ADM-PROD-003` | Source 6.8 / catalog admin design | Story 3 scenarios 2, 4; SC-004–SC-005 |
+| `FR-ADM-PROD-004` | Source 6.8 / catalog admin design | Story 4 scenarios 1–3; SC-006 |
+| `FR-STO-X-001` | Approved design or deterministic extension described by this requirement | Story 1 scenarios 1, 3; SC-001, SC-003 |
+| `FR-STO-X-002` | Approved design or deterministic extension described by this requirement | Story 2 scenarios 1–3 and Story 4 scenario 3; SC-004–SC-006 |
+| `FR-STO-X-003` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 1–2; SC-007 |
+| `FR-ADM-PROD-X-001` | Approved design or deterministic extension described by this requirement | Story 3 scenario 3 and Story 4 scenarios 1–2; SC-006 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

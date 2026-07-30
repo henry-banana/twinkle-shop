@@ -156,18 +156,18 @@ Developers and automated tests use storage implementations that honor the same b
 
 | Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-IMG-001` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-002` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-003` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-004` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-005` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-006` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
-| `SEC-006` | Source security section 10 | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
-| `FR-IMG-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-001` | Source 6.6 / storage design | Stories 1–2 scenario 1 and Story 3 scenario 3; SC-002–SC-003 |
+| `FR-IMG-002` | Source 6.6 / storage design | Story 2 scenario 2 and file-size edge case; SC-001 |
+| `FR-IMG-003` | Source 6.6 / storage design | Story 1 scenario 1 and Story 2 scenario 1; SC-002 |
+| `FR-IMG-004` | Source 6.6 / storage design | Story 3 scenarios 1–3; SC-003–SC-004 |
+| `FR-IMG-005` | Source 6.6 / storage design | Story 2 scenarios 3–4; SC-005 |
+| `FR-IMG-006` | Source 6.6 / storage design | Story 4 scenarios 1–5; SC-006 |
+| `SEC-006` | Source security section 10 | Story 2 scenario 2 and filename edge case; SC-001 |
+| `FR-IMG-X-001` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 1–3; SC-007–SC-008 |
+| `FR-IMG-X-002` | Approved design or deterministic extension described by this requirement | Story 1 scenario 2; SC-003 |
+| `FR-IMG-X-003` | Approved design or deterministic extension described by this requirement | Story 4 scenarios 3–5; SC-006 |
+| `FR-IMG-X-004` | Approved design or deterministic extension described by this requirement | Story 1 scenario 4 and Story 2 scenario 3; SC-005 |
+| `FR-IMG-X-005` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 1–2; SC-007–SC-008 |
+| `FR-IMG-X-006` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 2–3; SC-008 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

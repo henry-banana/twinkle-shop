@@ -198,34 +198,34 @@ A developer or operator can repeat local setup, migrations, demo initialization,
 
 | Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `UX-7.1` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.2` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.3` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.4` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.5` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.6` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.7` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.8` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.9` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.10` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.11` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.12` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.13` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `UX-7.14` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
-| `NFR-001` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `NFR-002` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `NFR-003` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `NFR-004` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `NFR-005` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `NFR-006` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `NFR-007` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `NFR-008` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
-| `UX-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
-| `UX-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
-| `UX-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
-| `UX-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
-| `UX-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
-| `UX-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
-| `UX-X-007` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+| `UX-7.1` | Source UX section 7 | Story 1 scenarios 1–5; SC-001 |
+| `UX-7.2` | Source UX section 7 | Story 1 scenario 1 and fast-loading edge case; SC-001 |
+| `UX-7.3` | Source UX section 7 | Story 1 scenarios 1–2; SC-001 |
+| `UX-7.4` | Source UX section 7 | Story 1 scenario 4; SC-001 |
+| `UX-7.5` | Source UX section 7 | Story 1 scenario 5; SC-001 |
+| `UX-7.6` | Source UX section 7 | Story 1 scenario 3 and Story 3 scenario 1; SC-001 |
+| `UX-7.7` | Source UX section 7 | Story 2 scenarios 1–2; SC-003 |
+| `UX-7.8` | Source UX section 7 | Story 2 scenarios 1–6; SC-003 |
+| `UX-7.9` | Source UX section 7 | Story 3 scenarios 1–2; SC-009 |
+| `UX-7.10` | Source UX section 7 | Story 3 scenarios 3–5; SC-004 |
+| `UX-7.11` | Source UX section 7 | Story 1 scenarios 1–4; SC-001–SC-002 |
+| `UX-7.12` | Source UX section 7 | Story 1 scenario 4 and Story 3 scenario 2; SC-001, SC-009 |
+| `UX-7.13` | Source UX section 7 | Story 4 scenarios 1–4; SC-005 |
+| `UX-7.14` | Source UX section 7 | Story 4 scenario 5; SC-005 |
+| `NFR-001` | Source performance/reliability section 11 | Story 4 independent test and scenario 5; SC-005 |
+| `NFR-002` | Source performance/reliability section 11 | Story 1 scenario 1; SC-002 |
+| `NFR-003` | Source performance/reliability section 11 | Story 3 scenarios 3–5; SC-004 |
+| `NFR-004` | Source performance/reliability section 11 | Story 1 scenarios 1–2; SC-002 |
+| `NFR-005` | Source performance/reliability section 11 | Story 3 scenario 6; SC-004 |
+| `NFR-006` | Source performance/reliability section 11 | Story 6 scenario 4; SC-009 |
+| `NFR-007` | Source performance/reliability section 11 | Story 6 scenario 4 and refresh edge coverage; SC-009 |
+| `NFR-008` | Source performance/reliability section 11 | Story 6 scenario 4; SC-009 |
+| `UX-X-001` | Approved design or deterministic extension described by this requirement | Story 5 scenario 1; SC-007 |
+| `UX-X-002` | Approved design or deterministic extension described by this requirement | Story 6 scenario 4; SC-009 |
+| `UX-X-003` | Approved design or deterministic extension described by this requirement | Story 5 scenarios 2–4; SC-006 |
+| `UX-X-004` | Approved design or deterministic extension described by this requirement | Story 6 scenarios 1–3; SC-010 |
+| `UX-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–6 independent tests; SC-009 |
+| `UX-X-006` | Approved design or deterministic extension described by this requirement | Story 6 scenario 4; SC-002, SC-008 |
+| `UX-X-007` | Approved design or deterministic extension described by this requirement | Story 4 scenarios 1–5; SC-005 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

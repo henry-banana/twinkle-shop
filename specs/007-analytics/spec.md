@@ -141,17 +141,17 @@ An admin requests bounded counts and ranked lists for product interest, cart act
 
 | Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-ANA-001` | Source 6.11 / analytics design | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-002` | Source 6.11 / analytics design | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-003` | Source 6.11 / analytics design | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-007` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-008` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
-| `FR-ANA-X-009` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-001` | Source 6.11 / analytics design | Story 1 scenarios 1–3; SC-001, SC-009 |
+| `FR-ANA-002` | Source 6.11 / analytics design | Story 1 scenarios 2, 4; SC-002 |
+| `FR-ANA-003` | Source 6.11 / analytics design | Story 3 scenarios 1–5; SC-004–SC-008 |
+| `FR-ANA-X-001` | Approved design or deterministic extension described by this requirement | Story 1 scenario 3; SC-001 |
+| `FR-ANA-X-002` | Approved design or deterministic extension described by this requirement | Story 1 scenario 4 and metadata edge case; SC-002 |
+| `FR-ANA-X-003` | Approved design or deterministic extension described by this requirement | Story 2 scenarios 1–4; SC-003 |
+| `FR-ANA-X-004` | Approved design or deterministic extension described by this requirement | Story 3 scenarios 1–3 and bounds edge case; SC-004–SC-006 |
+| `FR-ANA-X-005` | Approved design or deterministic extension described by this requirement | Story 3 scenarios 2, 5; SC-007 |
+| `FR-ANA-X-006` | Approved design or deterministic extension described by this requirement | Story 3 scenario 4; SC-008 |
+| `FR-ANA-X-007` | Approved design or deterministic extension described by this requirement | Timestamp edge case; SC-004 |
+| `FR-ANA-X-008` | Approved design or deterministic extension described by this requirement | Stories 1–3 independent tests; SC-008 |
+| `FR-ANA-X-009` | Approved design or deterministic extension described by this requirement | Story 1 scenarios 2–3 and event-retry edge case; SC-001, SC-009 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

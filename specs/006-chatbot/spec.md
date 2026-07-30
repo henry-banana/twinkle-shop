@@ -127,7 +127,7 @@ An admin requests a bounded list of frequently unanswered normalized questions t
 
 - **FR-CHAT-001 Chatbot nature**: The chatbot MUST be retrieval and matching only, MUST NOT call an LLM, Gemini, or any generative model, MUST NOT invent answers, and MUST support up to 5,000 approved question-answer cases.
 - **FR-CHAT-002 Knowledge entry**: Each entry MUST support ID, intent/topic key, canonical question, alternative questions, keywords, approved answer, category, optional related product IDs, integer priority from 0 through 100 (default 0), active state, and creation/update times.
-- **FR-CHAT-003 Question normalization**: Matching MUST trim whitespace, lowercase, normalize repeated whitespace, remove irrelevant punctuation, and compare forms with and without Vietnamese diacritics while preserving the original question for display and permitted analytics.
+- **FR-CHAT-003 Question normalization**: Matching MUST preserve the original question and derive deterministic accented and unaccented normalized forms using the exact normalization contract below. Canonical questions, alternatives, and keyword tokens MUST use the same contract.
 - **FR-CHAT-004 Matching**: Matching MUST use the deterministic scoring contract below and return best approved answer, clamped match score, matched entry ID when applicable, and exact result type `MATCHED` or `FALLBACK`. The externally mandated candidate mechanism is recorded in Assumptions and Dependencies.
 - **FR-CHAT-005 Threshold and fallback**: A result is `MATCHED` exactly when its final score is greater than or equal to the authoritative `chatbot_match_threshold` setting, whose default is `0.55`; otherwise the configured fixed fallback is returned. The chatbot MUST NOT combine unrelated answers or generate new claims.
 - **FR-CHAT-006 Chat session**: The browser MUST keep the visible conversation during the current browsing session. Permanent transcript storage is not required. For each accepted valid question that reaches `MATCHED` or `FALLBACK`, the chatbot MUST attempt exactly one Chatbot Query record containing session ID, optional user ID, original and normalized question, optional matched entry ID, score, result type, and timestamp. Persistence failure MUST NOT withhold the answer/fallback; it MUST emit only a sanitized operational warning and make resulting analytics incompleteness explicit to admin summaries.
@@ -135,20 +135,30 @@ An admin requests a bounded list of frequently unanswered normalized questions t
 - **FR-CHAT-008 Bulk import**: Admin MUST be able to import CSV or JSON with required-field validation, valid/invalid counts, row-level errors, explicit duplicate-intent policy, and no unreported partial import. Preview MUST precede confirmed writes.
 - **FR-CHAT-009 Unanswered questions**: Admin analytics MUST provide a bounded frequency-ranked list of fallback questions so approved knowledge can be expanded.
 - **FR-CHAT-X-001 Deterministic tie resolution**: Results MUST sort by final score descending, entry priority descending, canonical similarity descending, then immutable entry ID ascending; identical inputs and data MUST produce identical results.
-- **FR-CHAT-X-002 Server-side bounded matching**: Matching and knowledge pagination MUST occur on trusted server/database behavior and MUST NOT send the complete 1,000–5,000-entry knowledge base to public browsers.
+- **FR-CHAT-X-002 Server-side exhaustive matching**: For each accepted question, every active entry—up to 5,000—MUST be scored using database `pg_trgm` similarity values. An implementation MAY optimize candidate processing only when it is provably exact-result-equivalent; no cutoff, shortlist, or approximation may change the winner, score, threshold result, or tie order. The complete knowledge base MUST NOT be sent to public browsers.
 - **FR-CHAT-X-003 Failure isolation**: Match/query/analytics failures MUST NOT break the storefront. Matching uses the authoritative `chatbot_timeout_ms` setting, default `3000`; timeout MUST stop thinking, return a retryable technical error rather than fallback, and permit retry.
 - **FR-CHAT-X-004 Administration security**: All knowledge changes, imports, and admin tests MUST validate input and verify `ADMIN` server-side. Public query submission MUST receive lightweight abuse protection through Feature 008 integration.
 - **FR-CHAT-X-005 Query-data availability**: Admin fallback/analytics views MUST distinguish complete available query data from known degraded/unavailable query persistence and MUST NOT present missing records as verified zero activity.
 
-#### Deterministic Scoring Contract
+#### Deterministic Normalization and Scoring Contract
 
-For each active candidate, all similarities and components are normalized to `[0,1]` before weighting:
+Normalization applies identically to the question, canonical questions, alternatives, and each keyword token:
+
+1. Normalize input to Unicode NFC.
+2. Trim leading/trailing whitespace.
+3. Apply locale-independent Unicode lowercase mapping, including Vietnamese characters.
+4. Collapse every whitespace run to one ASCII space.
+5. Replace every character that is not a Unicode letter, Unicode decimal number, or whitespace—equivalent to `[^\p{L}\p{N}\s]`—with a space.
+6. Collapse whitespace again and trim. This is the accented normalized form.
+7. Derive the unaccented form by applying Unicode NFD, removing all combining marks, mapping `đ` to `d`, then returning to NFC.
+
+Keywords use these same steps and form unique accented/unaccented sets; duplicate normalized keywords count once. For each active entry, all similarities and components are normalized to `[0,1]` before weighting:
 
 `score = clamp(0.45 × canonical_trigram + 0.25 × best_alternative_trigram + 0.20 × unique_keyword_overlap + exact_phrase_bonus + priority_bonus, 0, 1)`
 
-- `canonical_trigram` is trigram similarity against the normalized canonical question.
-- `best_alternative_trigram` is the highest trigram similarity among normalized alternative questions, or 0 when none exists.
-- `unique_keyword_overlap` is the fraction of the entry's unique normalized keywords present in the normalized question; duplicate keywords count once and an entry with no keywords contributes 0.
+- `canonical_trigram` is `max(pg_trgm(question_accented, canonical_accented), pg_trgm(question_unaccented, canonical_unaccented))`.
+- Each alternative similarity is the same maximum of accented and unaccented `pg_trgm` values; `best_alternative_trigram` is the highest such value, or 0 when none exists.
+- `unique_keyword_overlap` is the fraction of the entry's unique normalized keyword set present in the corresponding normalized question; duplicate keywords count once and an entry with no keywords contributes 0.
 - `exact_phrase_bonus` is `0.05` when the normalized canonical or any normalized alternative occurs as an exact phrase, otherwise 0; it never exceeds 5%.
 - `priority_bonus` is `priority ÷ 100 × 0.05` for the allowed 0–100 priority; it never exceeds 5%.
 - The final score is clamped to `[0,1]`, compared inclusively with the authoritative threshold, then ordered by the tie-break contract.
@@ -166,7 +176,8 @@ For each active candidate, all similarities and components are normalized to `[0
 
 - **SC-001**: Scores for reference cases equal the specified weighted formula after clamping; scores at `0.55` match under the default threshold, while scores below `0.55` return only the configured fallback.
 - **SC-002**: Repeating each case 100 times against unchanged data produces the same result type, entry ID, and score, including ties resolved by score, priority, canonical similarity, then immutable ID.
-- **SC-003**: Accented/unaccented, case, punctuation, and repeated-whitespace variants of representative Vietnamese questions reach the intended comparable candidate set while preserving original text; duplicate keywords never increase overlap.
+- **SC-003**: NFC/NFD, uppercase/lowercase, punctuation, repeated-whitespace, `đ`/`d`, and accented/unaccented Vietnamese cases produce the exact specified normalized forms while preserving original text; duplicate normalized keywords never increase overlap.
+- **SC-009**: Exhaustive scoring and any optimized mode return the identical winning entry, score, threshold result, and tie order for all active-entry sets through 5,000, including a case where the winner would be excluded by an inexact similarity cutoff.
 - **SC-004**: Verification observes zero calls to generative AI/LLM providers and zero generated or combined answer text.
 - **SC-005**: With 5,000 active entries and 10 concurrent requests, matching response time is p95 at or below 1 second; no request transfers the full knowledge set, and requests reaching the default 3,000 ms timeout stop thinking and offer retry.
 - **SC-006**: Exactly one Chatbot Query write is attempted for every accepted valid `MATCHED` or `FALLBACK` question; persistence failure never suppresses delivery, emits no sensitive warning data, and marks admin query-derived data degraded/unavailable.
@@ -187,19 +198,19 @@ For each active candidate, all similarities and components are normalized to `[0
 
 | Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-CHAT-001` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-002` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-003` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-004` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-005` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-006` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-007` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-008` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-009` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
-| `FR-CHAT-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-001` | Source 6.7 / deterministic chatbot design | Stories 1–2 scenarios 1–4; SC-004–SC-005 |
+| `FR-CHAT-002` | Source 6.7 / deterministic chatbot design | Story 4 scenarios 1–4; SC-001–SC-002 |
+| `FR-CHAT-003` | Source 6.7 / deterministic chatbot design | Story 1 scenario 2; SC-003 |
+| `FR-CHAT-004` | Source 6.7 / deterministic chatbot design | Story 1 scenarios 1–3; SC-001–SC-003, SC-009 |
+| `FR-CHAT-005` | Source 6.7 / deterministic chatbot design | Story 2 scenarios 1–3; SC-001 |
+| `FR-CHAT-006` | Source 6.7 / deterministic chatbot design | Story 3 scenarios 1–5; SC-006, SC-008 |
+| `FR-CHAT-007` | Source 6.7 / deterministic chatbot design | Story 4 scenarios 1–5; Story 4 independent test |
+| `FR-CHAT-008` | Source 6.7 / deterministic chatbot design | Story 5 scenarios 1–4; SC-007 |
+| `FR-CHAT-009` | Source 6.7 / deterministic chatbot design | Story 6 scenarios 1–2; SC-006 |
+| `FR-CHAT-X-001` | Approved design or deterministic extension described by this requirement | Story 1 scenario 3 and equal-score edge case; SC-002 |
+| `FR-CHAT-X-002` | Approved design or deterministic extension described by this requirement | Story 1 independent test and 5,000-entry edge case; SC-005, SC-009 |
+| `FR-CHAT-X-003` | Approved design or deterministic extension described by this requirement | Story 3 scenario 3 and timeout edge case; SC-005, SC-008 |
+| `FR-CHAT-X-004` | Approved design or deterministic extension described by this requirement | Story 4 scenario 5 and Story 5 scenarios 1–4; SC-007 |
+| `FR-CHAT-X-005` | Approved design or deterministic extension described by this requirement | Story 3 scenarios 4–5 and Story 6 scenarios 1–2; SC-006 |
 
 Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.
