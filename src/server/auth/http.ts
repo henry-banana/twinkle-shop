@@ -9,13 +9,13 @@ import {
 import { getCurrentUser } from "./current-user";
 import { AuthError, AuthService } from "./service";
 
-function json(body: unknown, status = 200, cookie?: string): Response {
+export function json(body: unknown, status = 200, cookie?: string): Response {
   const headers = new Headers({ "content-type": "application/json; charset=utf-8" });
   if (cookie) headers.set("set-cookie", cookie);
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-async function readJson(request: Request): Promise<unknown> {
+export async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json();
   } catch {
@@ -27,7 +27,7 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-function errorResponse(error: unknown): Response {
+export function errorResponse(error: unknown): Response {
   if (error instanceof AuthError) {
     return json(
       apiFailure(error.code, error.message, error.fieldErrors),
