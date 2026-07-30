@@ -7,7 +7,14 @@ import {
   requireAdmin,
 } from "@/server/auth/current-user";
 import { getAnalyticsSummary } from "@/server/analytics/summary";
+import {
+  ConversionFunnel,
+  HorizontalBarChart,
+  DonutMetric,
+} from "@/components/admin/analytics-charts";
+
 export const dynamic = "force-dynamic";
+
 export default async function AnalyticsPage({
   searchParams,
 }: {
@@ -23,90 +30,180 @@ export default async function AnalyticsPage({
   } catch {
     redirect("/login?returnTo=/admin/analytics");
   }
+
   const requestedDays = Number((await searchParams).days ?? 30);
   const summary = await getAnalyticsSummary(db, requestedDays);
-  const labels: Record<string, string> = {
-    product_view: "Lượt xem sản phẩm",
-    add_to_cart: "Thêm giỏ hàng",
-    checkout_started: "Bắt đầu thanh toán",
-    order_created: "Đơn thành công",
-    chatbot_matched: "Chatbot khớp",
-    chatbot_fallback: "Chatbot fallback",
-  };
+  const c = summary.counts;
+
+  const kpiCards = [
+    { key: "product_view", label: "Lượt xem sản phẩm", icon: "👁" },
+    { key: "add_to_cart", label: "Thêm giỏ hàng", icon: "🛒" },
+    { key: "checkout_started", label: "Bắt đầu thanh toán", icon: "💳" },
+    { key: "order_created", label: "Đơn thành công", icon: "✅" },
+    { key: "chatbot_matched", label: "Chatbot khớp", icon: "🤖" },
+    { key: "chatbot_fallback", label: "Chatbot fallback", icon: "❓" },
+  ];
+
+  const funnelSteps = [
+    { label: "Xem sản phẩm", value: c.product_view ?? 0 },
+    { label: "Thêm vào giỏ", value: c.add_to_cart ?? 0 },
+    { label: "Bắt đầu thanh toán", value: c.checkout_started ?? 0 },
+    { label: "Đặt hàng thành công", value: c.order_created ?? 0 },
+  ];
+
+  const chatbotTotal = (c.chatbot_matched ?? 0) + (c.chatbot_fallback ?? 0);
+
   return (
-    <main className="page-shell space-y-8 py-12">
-      <div>
-        <p className="eyebrow">{requestedDays} ngày gần nhất</p>
-        <h1 className="font-serif text-4xl font-bold">Phân tích</h1>
+    <main className="page-shell space-y-10 py-12">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">{requestedDays} ngày gần nhất</p>
+          <h1 className="font-serif text-4xl font-bold">Phân tích</h1>
+        </div>
+        <form className="flex items-end gap-3">
+          <label className="space-y-1 text-sm font-bold">
+            Số ngày
+            <input
+              className="form-input w-28"
+              defaultValue={requestedDays}
+              max={366}
+              min={1}
+              name="days"
+              type="number"
+            />
+          </label>
+          <button className="button-secondary rounded-full">Áp dụng</button>
+        </form>
       </div>
-      <form className="flex items-end gap-3">
-        <label className="space-y-1 text-sm font-bold">
-          Số ngày
-          <input
-            className="form-input w-32"
-            defaultValue={requestedDays}
-            max={366}
-            min={1}
-            name="days"
-            type="number"
-          />
-        </label>
-        <button className="button-secondary rounded-full">Áp dụng</button>
-      </form>
+
       {summary.queryDataStatus === "DEGRADED" && (
         <p
-          className="rounded-2xl border border-amber-300 bg-amber-50 p-4"
+          className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm"
           role="alert"
         >
-          Dữ liệu câu hỏi chatbot đang thiếu một phần do lỗi ghi nhận. Các số
-          liệu liên quan không nên được hiểu là đầy đủ.
+          Dữ liệu câu hỏi chatbot đang thiếu một phần do lỗi ghi nhận.
         </p>
       )}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Object.entries(labels).map(([key, label]) => (
-          <article
-            key={key}
-            className="rounded-3xl border border-pink-100 bg-white p-6"
-          >
-            <h2 className="text-sm text-stone-500">{label}</h2>
-            <p className="mt-2 text-3xl font-bold">
-              {summary.counts[key] ?? 0}
-            </p>
-          </article>
-        ))}
+
+      {/* KPI Cards */}
+      <section aria-label="Tổng quan">
+        <h2 className="mb-4 font-serif text-xl font-bold text-stone-700">
+          Tổng quan
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {kpiCards.map(({ key, label, icon }) => (
+            <article
+              key={key}
+              className="rounded-3xl border border-pink-100 bg-white p-5"
+            >
+              <span className="text-2xl" aria-hidden>
+                {icon}
+              </span>
+              <p className="mt-2 text-xs font-semibold text-stone-500">
+                {label}
+              </p>
+              <p className="mt-1 text-3xl font-bold text-stone-900">
+                {(c[key] ?? 0).toLocaleString("vi-VN")}
+              </p>
+            </article>
+          ))}
+        </div>
       </section>
-      <section className="grid gap-6 lg:grid-cols-3">
-        {[
-          ["Sản phẩm được xem nhiều", summary.mostViewedProducts],
-          ["Sản phẩm được thêm nhiều", summary.mostAddedProducts],
-        ].map(([title, rows]) => (
-          <article
-            className="rounded-3xl border border-pink-100 bg-white p-6"
-            key={title as string}
-          >
-            <h2 className="font-bold">{title as string}</h2>
-            <ol className="mt-4 space-y-2">
-              {(rows as typeof summary.mostViewedProducts).map((row) => (
-                <li className="flex justify-between gap-3" key={row.productId}>
-                  <span>{row.name}</span>
-                  <b>{row.total}</b>
-                </li>
-              ))}
-            </ol>
-          </article>
-        ))}
-        <article className="rounded-3xl border border-pink-100 bg-white p-6">
-          <h2 className="font-bold">Câu hỏi fallback thường gặp</h2>
-          <ol className="mt-4 space-y-2">
-            {summary.frequentFallbackQuestions.map((row) => (
-              <li className="flex justify-between gap-3" key={row.question}>
-                <span>{row.question}</span>
-                <b>{row.total}</b>
-              </li>
-            ))}
-          </ol>
+
+      {/* Funnel + Chatbot */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Conversion Funnel */}
+        <article className="col-span-2 rounded-3xl border border-pink-100 bg-white p-6">
+          <h2 className="font-serif text-xl font-bold">Phễu chuyển đổi</h2>
+          <p className="mt-1 text-sm text-stone-500">
+            Từ xem sản phẩm đến đặt hàng thành công
+          </p>
+          <div className="mt-6">
+            <ConversionFunnel steps={funnelSteps} />
+          </div>
         </article>
-      </section>
+
+        {/* Chatbot */}
+        <article className="rounded-3xl border border-pink-100 bg-white p-6">
+          <h2 className="font-serif text-xl font-bold">Chatbot</h2>
+          <p className="mt-1 text-sm text-stone-500">Tỉ lệ khớp câu hỏi</p>
+          <div className="mt-6 flex justify-center">
+            <DonutMetric
+              value={c.chatbot_matched ?? 0}
+              total={chatbotTotal}
+              label={`${(c.chatbot_matched ?? 0).toLocaleString("vi-VN")} / ${chatbotTotal.toLocaleString("vi-VN")} câu hỏi`}
+            />
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 text-center text-sm">
+            <div className="rounded-2xl bg-pink-50 p-3">
+              <p className="font-bold text-[var(--pink-dark)]">
+                {(c.chatbot_matched ?? 0).toLocaleString("vi-VN")}
+              </p>
+              <p className="text-xs text-stone-500">Khớp</p>
+            </div>
+            <div className="rounded-2xl bg-stone-50 p-3">
+              <p className="font-bold text-stone-700">
+                {(c.chatbot_fallback ?? 0).toLocaleString("vi-VN")}
+              </p>
+              <p className="text-xs text-stone-500">Fallback</p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      {/* Top Products */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <article className="rounded-3xl border border-pink-100 bg-white p-6">
+          <h2 className="font-serif text-xl font-bold">
+            👁 Sản phẩm được xem nhiều
+          </h2>
+          <div className="mt-5">
+            <HorizontalBarChart
+              rows={summary.mostViewedProducts.map((r) => ({
+                label: r.name,
+                value: r.total,
+              }))}
+              color="#d96b8c"
+            />
+          </div>
+        </article>
+
+        <article className="rounded-3xl border border-pink-100 bg-white p-6">
+          <h2 className="font-serif text-xl font-bold">
+            🛒 Sản phẩm được thêm nhiều
+          </h2>
+          <div className="mt-5">
+            <HorizontalBarChart
+              rows={summary.mostAddedProducts.map((r) => ({
+                label: r.name,
+                value: r.total,
+              }))}
+              color="#984761"
+            />
+          </div>
+        </article>
+      </div>
+
+      {/* Fallback Questions */}
+      <article className="rounded-3xl border border-pink-100 bg-white p-6">
+        <h2 className="font-serif text-xl font-bold">
+          ❓ Câu hỏi fallback thường gặp
+        </h2>
+        <p className="mt-1 text-sm text-stone-500">
+          Những câu chatbot chưa trả lời được — cân nhắc bổ sung vào knowledge
+          base
+        </p>
+        <div className="mt-5">
+          <HorizontalBarChart
+            rows={summary.frequentFallbackQuestions.map((r) => ({
+              label: r.question,
+              value: r.total,
+            }))}
+            color="#c45c7a"
+          />
+        </div>
+      </article>
     </main>
   );
 }

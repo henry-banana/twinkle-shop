@@ -332,7 +332,7 @@ export function ProductForm({
           name="images"
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/*"
         />
       </label>
       {product && (
