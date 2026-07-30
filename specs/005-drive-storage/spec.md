@@ -29,18 +29,18 @@ An authorized admin uploads a valid product image. The image is stored in the pu
 
 ### User Story 2 - Upload a Private Payment Proof (Priority: P1)
 
-A signed-in customer uploads a valid proof to the private proof category, receives an internal temporary asset reference only after provider and metadata persistence complete, and can retry a failure without losing checkout data.
+A signed-in customer stores a valid proof in the private proof category and receives an internal temporary asset reference only after provider and metadata persistence complete. Checkout presentation and submission locking are owned by Features 003 and 008.
 
 **Why this priority**: Bank-transfer checkout depends on secure private proof storage and honest completion.
 
-**Independent Test**: Upload allowed, invalid, oversized, empty, slow, and provider-failing files as a customer and verify private classification, readiness, internal references, specific failures, and retry behavior independently of order creation.
+**Independent Test**: Submit allowed, invalid, oversized, empty, slow, and provider-failing files as a customer and verify private classification, readiness, complete metadata, internal references, and specific storage outcomes independently of order creation or upload UI.
 
 **Acceptance Scenarios**:
 
-1. **Given** bank transfer is selected, **When** no valid proof has completed upload, **Then** the order-submit action is disabled or submission is rejected with a clear message.
-2. **Given** a valid image is uploaded, **When** Google Drive and database persistence succeed, **Then** the UI displays a success state and the image record can be linked to the order.
-3. **Given** upload fails, **When** the error occurs, **Then** the user can retry without re-entering checkout data.
-4. **Given** a valid proof is still being sent to storage after browser transfer, **When** readiness is queried, **Then** it is not reported complete until valid provider identity and metadata exist.
+1. **Given** a valid proof file and signed-in uploader, **When** provider and metadata persistence succeed, **Then** a private temporary `PAYMENT_PROOF` asset with internal identity and complete metadata is returned for later order linking.
+2. **Given** a disallowed, empty, or oversized file, **When** trusted validation runs, **Then** no provider object or image record is created and a specific validation outcome is returned.
+3. **Given** provider or metadata persistence fails, **When** storage ends, **Then** no ready asset reference is returned and compensating cleanup is attempted when required.
+4. **Given** provider transfer completes but metadata persistence is unfinished, **When** readiness is queried, **Then** the asset remains not ready until valid provider identity and metadata exist.
 
 ---
 
@@ -73,7 +73,8 @@ An admin removes a product image relationship before provider deletion is attemp
 1. **Given** an admin deletes a product image, **When** the relationship is safely updated, **Then** provider-file deletion is attempted afterward.
 2. **Given** provider deletion fails after relationship removal, **When** the operation completes, **Then** the admin screen remains usable and the cleanup failure is logged without credentials or raw file content.
 3. **Given** a customer owns an unlinked temporary proof, **When** removal succeeds, **Then** both provider file and temporary metadata are removed.
-4. **Given** a proof is linked to an order, **When** ordinary removal is requested, **Then** deletion is denied.
+4. **Given** a proof is linked to an order as either the active or a superseded revision, **When** ordinary removal or cleanup is requested, **Then** deletion is denied for at least the order lifetime.
+5. **Given** replacement linking fails or loses a concurrent race, **When** the new asset remains unlinked, **Then** it remains a temporary cleanup candidate while the previously linked revision remains protected.
 
 ---
 
@@ -111,15 +112,15 @@ Developers and automated tests use storage implementations that honor the same b
 - **FR-IMG-002 Upload validation**: Before provider upload, the server MUST verify a file exists, is non-empty, uses JPG/JPEG/PNG/WebP MIME type, and does not exceed the configured limit. The default maximum is exactly 4 MB per image and MUST be centrally configured.
 - **FR-IMG-003 File metadata**: Every stored file MUST retain internal image record ID, provider file ID, original filename, stored filename, MIME type, byte size, storage category, public/private flag, uploader user ID, and creation timestamp.
 - **FR-IMG-004 Private image access**: Payment proofs MUST NOT use public “anyone with link” permission. Retrieval MUST verify `ADMIN` server-side and mediate provider access so the browser receives only required content or a short-lived authorized representation. Identifier changes MUST NOT let a customer retrieve another customer's proof.
-- **FR-IMG-005 Upload failure recovery**: Upload failure MUST produce a clear failure state, preserve selected-file information where possible, provide retry, and leave the rest of checkout unchanged.
+- **FR-IMG-005 Upload failure recovery**: A failed storage operation MUST return a predictable specific failure, MUST NOT return a ready asset, and MUST attempt compensating cleanup when a provider object was created without valid metadata. Features 003 and 008 own selected-file presentation, checkout preservation, and retry controls.
 - **FR-IMG-006 Image deletion**: Product-image removal MUST safely update the database relationship before provider deletion; provider cleanup failure MUST be logged without breaking administration. Order-linked payment proofs MUST NOT be deletable through normal admin actions.
 - **SEC-006 File upload safety**: The system MUST reject disallowed MIME types and oversized files. Original filenames MUST NOT be used directly as trusted storage paths.
-- **STR-001 Provider abstraction**: Product, checkout, and order behavior MUST depend on provider-neutral storage capabilities for public upload, private upload, deletion, and authorized private retrieval; provider-specific credentials and behavior MUST remain isolated.
-- **STR-002 Public image policy**: Public product images MUST be available read-only for storefront delivery and MUST expose no write permission or provider credential.
-- **STR-003 Proof ownership and lifecycle**: Temporary proofs MUST be associated with their uploader, may be linked to at most one authorized order, may be removed while unlinked by an authorized actor, and become protected from ordinary deletion once linked.
-- **STR-004 Compensating cleanup**: If provider persistence succeeds but metadata/link persistence fails, the system MUST attempt provider deletion; an unsuccessful compensation MUST be recorded in sanitized form for bounded later cleanup.
-- **STR-005 Environment adapters**: Local development and automated tests MUST have configurable adapters/fakes satisfying the same observable storage contract. Production or externally integrated preview environments MUST NOT silently fall back when Google Drive readiness fails.
-- **STR-006 Setup readiness**: Readiness MUST validate required Google authorization values, separate product/proof folder identifiers, and selected adapter policy without displaying credentials. Setup guidance MUST enable credential creation, placement, validation, rotation, and revocation.
+- **FR-IMG-X-001 Provider abstraction**: Product, checkout, and order behavior MUST depend on provider-neutral storage capabilities for public upload, private upload, deletion, and authorized private retrieval; provider-specific credentials and behavior MUST remain isolated.
+- **FR-IMG-X-002 Public image policy**: Public product images MUST be available read-only for storefront delivery and MUST expose no write permission or provider credential.
+- **FR-IMG-X-003 Proof ownership and lifecycle**: Temporary proofs MUST be associated with their uploader, may be linked to at most one authorized order, and may be removed while unlinked by an authorized actor. Any asset linked as an active or superseded Payment Proof Revision MUST remain protected from ordinary deletion and retained for at least the lifetime of its order; only unlinked temporary assets are cleanup candidates.
+- **FR-IMG-X-004 Compensating cleanup**: If provider persistence succeeds but metadata/link persistence fails, the system MUST attempt provider deletion; an unsuccessful compensation MUST be recorded in sanitized form for bounded later cleanup.
+- **FR-IMG-X-005 Environment adapters**: Local development and automated tests MUST have configurable adapters/fakes satisfying the same observable storage contract. Production or externally integrated preview environments MUST NOT silently fall back when Google Drive readiness fails.
+- **FR-IMG-X-006 Setup readiness**: Readiness MUST validate required Google authorization values, separate product/proof folder identifiers, and selected adapter policy without displaying credentials. Setup guidance MUST enable credential creation, placement, validation, rotation, and revocation.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -137,7 +138,7 @@ Developers and automated tests use storage implementations that honor the same b
 - **SC-003**: Public product image fixtures are readable without write access; private proof fixtures have zero permanent public-link permissions.
 - **SC-004**: Admin proof retrieval succeeds for authorized fixtures, while visitor/customer/guessed-ID attempts return zero proof bytes and zero provider locations.
 - **SC-005**: Provider-success/metadata-failure tests attempt compensating deletion in 100% of cases and never report upload success.
-- **SC-006**: Order-linked proof deletion is denied in 100% of ordinary removal tests; authorized unlinked proof removal deletes both metadata and provider object where available.
+- **SC-006**: Deletion is denied for 100% of active and superseded order-linked proof revisions throughout the order lifetime; authorized unlinked temporary-proof removal deletes both metadata and provider object where available.
 - **SC-007**: Every supported storage provider satisfies the same observable upload, visibility, authorized retrieval, metadata, deletion, and cleanup outcomes, so changing the selected provider requires zero changes to catalog, checkout, or order behavior.
 - **SC-008**: Production readiness with any required Google value missing fails before uploads are served, with zero fallback to local storage and zero secret values in diagnostics.
 
@@ -153,6 +154,20 @@ Developers and automated tests use storage implementations that honor the same b
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-IMG-001`–`FR-IMG-006`; `SEC-006`; image data sections 8.5–8.6; upload endpoint equivalence; transfer-proof acceptance 12.4; provider abstraction/setup requirements | This spec solely owns storage-provider behavior, public/private policy, upload safety and file validation at default 4 MB, Image Asset metadata, authorized private access, provider interchangeability, deletion/cleanup, and provider readiness. | Feature 001 owns maximum-size settings. Feature 002 owns Product Image relationships. Feature 003 owns UI. Feature 004 owns order linking/review business rules. Feature 008 verifies integration. |
+| `FR-IMG-001` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-002` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-003` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-004` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-005` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-006` | Source 6.6 / storage design | Stories 1–5; SC-001–SC-008 |
+| `SEC-006` | Source security section 10 | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-IMG-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

@@ -117,12 +117,12 @@ A customer submits once, sees an honest submitting state, cannot submit while a 
 - **FR-CHK-002 Customer information**: Checkout MUST collect recipient name, phone number, delivery method, payment method, and detailed address when shipping is selected. Account email MUST be prefilled and read-only.
 - **FR-CHK-003 Delivery methods**: Checkout MUST support configured pickup with no shipping fee, inner-city delivery with a fixed fee, and outer-city/province delivery with a fixed fee. Labels, pickup address, and fees MUST use central settings rather than duplicated values.
 - **FR-CHK-004 Payment methods**: Checkout MUST support cash on delivery and bank transfer with proof upload. Bank transfer MUST show configured bank name, account number, holder, transfer guidance, optional QR representation, and upload area. Automatic transaction validation is excluded.
-- **FR-CHK-PRES-001 Conditional presentation**: Address fields MUST be revealed and required only for shipping. Bank-transfer details and upload controls MUST be revealed only for transfer. The order summary MUST remain visible and update displayed shipping and final totals when delivery changes.
-- **FR-CHK-PRES-002 Proof readiness**: Final submission MUST remain unavailable while a required proof is absent, invalid, uploading, or still being stored. Proof success MUST appear only after provider identity and image metadata are valid.
-- **FR-CHK-PRES-003 Submission state**: After a valid submit begins, the initiating action MUST disable immediately, communicate submission, preserve its width, and prevent additional client submissions until success or recoverable failure.
-- **FR-CHK-PRES-004 Failure preservation**: Order or upload failure MUST preserve the cart and valid form values, retain selected-file information where possible, show a specific inline error with retry, and never show the success page.
-- **FR-CHK-PRES-005 Success handoff**: The cart MUST be cleared and success displayed only after Feature 004 confirms a persisted order, returning a human-readable order code and server-calculated summary.
-- **FR-CHK-PRES-006 Submission identity**: Each logical checkout attempt MUST carry a stable customer-scoped submission identity through network retries. Feature 004 owns authoritative idempotency persistence and duplicate resolution.
+- **FR-CHK-X-001 Conditional presentation**: Address fields MUST be revealed and required only for shipping. Bank-transfer details and upload controls MUST be revealed only for transfer. The order summary MUST remain visible and update displayed shipping and final totals when delivery changes.
+- **FR-CHK-X-002 Proof readiness**: Final submission MUST remain unavailable while a required proof is absent, invalid, uploading, or still being stored. Proof success MUST appear only after provider identity and image metadata are valid.
+- **FR-CHK-X-003 Submission state**: After a valid submit begins, the initiating action MUST disable immediately, communicate submission, preserve its width, and prevent additional client submissions until success or recoverable failure.
+- **FR-CHK-X-004 Failure preservation**: Order or upload failure MUST preserve the cart and valid form values, retain selected-file information where possible, show a specific inline error with retry, and never show the success page.
+- **FR-CHK-X-005 Success handoff**: The cart MUST be cleared and success displayed only after Feature 004 confirms a persisted order, returning a human-readable order code and server-calculated summary.
+- **FR-CHK-X-006 Submission identity**: Each logical checkout attempt MUST carry a stable customer-scoped submission identity through network retries. Feature 004 owns authoritative idempotency persistence and duplicate resolution.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -155,6 +155,21 @@ A customer submits once, sees an honest submitting state, cannot submit while a 
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-CART-001`–`FR-CART-004`; `FR-CHK-001`–`FR-CHK-004`; cart persistence acceptance 12.2; transfer-proof presentation/recovery acceptance 12.4; checkout UX as presentation-only allocation | This spec owns browser cart state, item identity, authentication return, invalid-item recovery UI, checkout fields and conditional presentation, client submission state, and failure/success handoff. | Feature 004 owns `FR-CHK-005`–`008` and order persistence. Feature 005 owns upload/storage. Feature 008 owns integrated async/accessibility verification. |
+| `FR-CART-001` | Source 6.2 | Stories 1–5; SC-001–SC-008 |
+| `FR-CART-002` | Source 6.2 | Stories 1–5; SC-001–SC-008 |
+| `FR-CART-003` | Source 6.2 | Stories 1–5; SC-001–SC-008 |
+| `FR-CART-004` | Source 6.2 | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-001` | Source 6.4 / checkout design | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-002` | Source 6.4 / checkout design | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-003` | Source 6.4 / checkout design | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-004` | Source 6.4 / checkout design | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-CHK-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

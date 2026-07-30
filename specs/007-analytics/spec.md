@@ -78,14 +78,34 @@ An admin requests bounded counts and ranked lists for product interest, cart act
 - **FR-ANA-001 Event logging**: The application MUST persist selected first-party events. The minimum allowlist is `page_view`, `product_view`, `add_to_cart`, `remove_from_cart`, `checkout_started`, `registration_completed`, `login_completed`, `order_created`, `order_creation_failed`, `chatbot_opened`, `chatbot_question_submitted`, `chatbot_matched`, `chatbot_fallback`, and `instagram_clicked`.
 - **FR-ANA-002 Event data**: An event MAY include event ID, allowlisted name, session ID, user ID when available, page path, product ID, order ID, bounded metadata, and timestamp. Metadata MUST NOT contain passwords, password hashes, full authentication tokens, provider credentials, full proof content, or unnecessary sensitive personal data.
 - **FR-ANA-003 Analytics summary**: Admin MUST receive lightweight bounded outputs for total product views, add-to-cart count, checkout-start count, order count, most-viewed products, most-added products, chatbot match count, chatbot fallback count, and frequent fallback questions. Basic cards, lists, and tables are sufficient; no chart library is required.
-- **ANL-001 Allowlist enforcement**: Unknown event names and fields outside the event-specific metadata schema MUST NOT be persisted as arbitrary analytics data.
-- **ANL-002 Safe metadata bounds**: Event-specific metadata MUST be constrained by permitted keys, value types, nesting, and size. Unsafe fields MUST be rejected or removed before persistence and before logging.
-- **ANL-003 Nonblocking capture**: Analytics write failure or excessive delay MUST NOT fail product display, navigation, cart actions, authentication success, committed order creation, or chatbot results/recovery.
-- **ANL-004 Bounded summaries**: Analytics aggregation MUST run over explicit bounds and return bounded rankings/pagination rather than sending the complete event data set to the browser.
-- **ANL-005 Frequent fallback integration**: Frequent fallback questions MUST come from Feature 006's `FALLBACK` query records. If that input is unavailable, analytics MUST distinguish unavailable from a verified zero count and keep independent summaries usable.
-- **ANL-006 Authorization**: Event recording MUST validate only permitted public/customer events and their metadata. Summary and detailed operational analytics MUST verify `ADMIN` server-side.
-- **ANL-007 Time semantics**: Event timestamps MUST be stored in UTC and presented using Vietnamese local-time semantics where displayed or bounded by calendar periods.
-- **ANL-008 No external analytics dependency**: MVP event capture and summary MUST use first-party persistence and MUST NOT require an external analytics service or charting platform.
+- **FR-ANA-X-001 Allowlist enforcement**: Unknown event names and fields outside the event-specific metadata schema MUST NOT be persisted as arbitrary analytics data.
+- **FR-ANA-X-002 Safe metadata bounds**: Event-specific metadata MUST be constrained by permitted keys, value types, nesting, and size. Unsafe fields MUST be rejected or removed before persistence and before logging.
+- **FR-ANA-X-003 Nonblocking capture**: Analytics write failure or excessive delay MUST NOT fail product display, navigation, cart actions, authentication success, committed order creation, or chatbot results/recovery.
+- **FR-ANA-X-004 Bounded summaries**: Analytics aggregation MUST run over explicit bounds and return bounded rankings/pagination rather than sending the complete event data set to the browser.
+- **FR-ANA-X-005 Frequent fallback integration**: Frequent fallback questions MUST come from Feature 006's `FALLBACK` query records. If that input is unavailable, analytics MUST distinguish unavailable from a verified zero count and keep independent summaries usable.
+- **FR-ANA-X-006 Authorization**: Event recording MUST validate only permitted public/customer events and their metadata. Summary and detailed operational analytics MUST verify `ADMIN` server-side.
+- **FR-ANA-X-007 Time semantics**: Event timestamps MUST be stored in UTC and presented using Vietnamese local-time semantics where displayed or bounded by calendar periods.
+- **FR-ANA-X-008 No external analytics dependency**: MVP event capture and summary MUST use first-party persistence and MUST NOT require an external analytics service or charting platform.
+- **FR-ANA-X-009 Event contract enforcement**: Every event MUST follow the trigger, owning feature, trusted-emitter, required-data, and deduplication contract below. The server MUST derive session, available user, and trusted path context and validate referenced product/order/query identities rather than trusting arbitrary client metadata.
+
+#### Event Contract
+
+| Event | Trigger and owning feature | Trusted emitter | Required IDs/metadata | Dedupe semantics |
+|---|---|---|---|---|
+| `page_view` | A supported page becomes viewed; Feature 008 integration | Accepted client interaction | Client event UUID; server-derived session/user/path | Each accepted view; same UUID deduped on retry |
+| `product_view` | Active product detail becomes viewed; Feature 002 | Accepted client interaction | Event UUID and valid product ID; server-derived context | Each accepted view; same UUID deduped |
+| `add_to_cart` | Cart accepts an add/increase action; Feature 003 | Accepted client interaction | Event UUID, validated product ID, optional valid variant ID, quantity delta | Each accepted action; same UUID deduped |
+| `remove_from_cart` | Cart accepts item removal; Feature 003 | Accepted client interaction | Event UUID, validated product ID, optional valid variant ID, removed quantity | Each accepted action; same UUID deduped |
+| `checkout_started` | A cart enters checkout; Feature 003 | Accepted client interaction | Event UUID, server-derived session/user/path; item count only as bounded metadata | Each accepted start; same UUID deduped |
+| `registration_completed` | Registration and immediate session creation succeed; Feature 001 | Server only | Successful operation identity and new user ID; no credential fields | Once per successful registration operation |
+| `login_completed` | Credential sign-in and session creation succeed; Feature 001 | Server only | Successful operation identity and user ID; no credential fields | Once per successful sign-in operation |
+| `order_created` | Order transaction commits; Feature 004 | Server only | Order ID, user ID, idempotency attempt identity; bounded total/payment-method metadata | Unique by order ID and logical idempotency attempt |
+| `order_creation_failed` | Trusted order attempt reaches a terminal failure; Feature 004 | Server only | Idempotency attempt identity, user ID, safe error code; never proof/form contents | Once per terminal logical attempt outcome |
+| `chatbot_opened` | Chat surface opens by accepted user action; Feature 006/008 | Accepted client interaction | Event UUID and server-derived session/user/path | Each accepted open; same UUID deduped |
+| `chatbot_question_submitted` | A valid question is accepted; Feature 006 | Accepted client interaction | Event UUID and session; no raw question in analytics metadata | Each accepted question; same UUID deduped |
+| `chatbot_matched` | Chatbot Query persists with `MATCHED`; Feature 006 | Server only from query record | Query ID, matched knowledge ID, safe score | Unique by query ID/result type |
+| `chatbot_fallback` | Chatbot Query persists with `FALLBACK`; Feature 006 | Server only from query record | Query ID and safe score; original text remains governed by Chatbot Query | Unique by query ID/result type |
+| `instagram_clicked` | User activates approved Instagram contact link; owning surface Feature 002, 003, or 006 | Accepted client interaction | Event UUID and server-derived session/user/path; bounded source surface | Each accepted click; same UUID deduped |
 
 ### Key Entities *(include if feature involves data)*
 
@@ -97,7 +117,7 @@ An admin requests bounded counts and ranked lists for product interest, cart act
 
 ### Measurable Outcomes
 
-- **SC-001**: All 14 minimum event names are accepted with their valid schemas; unknown names create zero records.
+- **SC-001**: All 14 event contracts accept only their defined trigger/emitter/data shape; unknown names, client submissions for server-only events, and invalid domain identities create zero records.
 - **SC-002**: Automated unsafe-metadata fixtures result in zero persisted passwords, hashes, full tokens, provider credentials, raw proof content, or unnecessary sensitive personal data.
 - **SC-003**: Product display, navigation, authentication, committed order creation, and chatbot-result tests remain successful when analytics writes fail or time out.
 - **SC-004**: For a known event fixture, every required count and product ranking equals the independently calculated expected value.
@@ -105,6 +125,7 @@ An admin requests bounded counts and ranked lists for product interest, cart act
 - **SC-006**: Empty analytics data produces explicit zero/empty results for all available metrics with no false error.
 - **SC-007**: Frequent fallback rankings include only `FALLBACK` query records and produce an explicit unavailable state when Feature 006 input cannot be read.
 - **SC-008**: Direct customer access to admin summaries is denied in 100% of authorization tests, and no external analytics or chart dependency is required.
+- **SC-009**: Replaying one client event UUID, auth operation, order/idempotency outcome, or chatbot query result produces one analytics record, while two independently accepted UI actions with distinct UUIDs produce two records.
 
 ## Assumptions and Dependencies
 
@@ -113,11 +134,24 @@ An admin requests bounded counts and ranked lists for product interest, cart act
 - Features 001–006 emit or request only allowlisted domain events; this feature owns acceptance, safe metadata filtering, persistence, and summaries, not their domain transactions.
 - Feature 004 treats order events as best effort after its transaction. An `order_created` event can reference only a successfully persisted order.
 - Feature 006 owns Chatbot Query records and fallback determination; this feature consumes its bounded fallback-frequency input and does not re-run chatbot matching.
-- Feature 008 verifies nonblocking integration, route states, bounded-load behavior, security, and deployment without redefining event semantics.
+- Feature 008 defines analytics summary defaults of 30 days, maximum range of 366 days, and top-list limit of 20, and verifies nonblocking integration without redefining event semantics.
 - No external analytics platform, raw event export UI, or chart-library requirement is included in the MVP.
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-ANA-001`–`FR-ANA-003`; data section 8.12; analytics acceptance 12.8; analytics portions of `NFR-004`/`NFR-005` as integration inputs | This spec solely owns the event allowlist, Analytics Event validation/persistence, safe metadata, nonblocking capture contract, bounded summaries, and frequent-fallback consumption. | Domain features emit allowed events. Feature 006 owns fallback queries. Feature 008 verifies cross-feature nonblocking UX/security and bounded behavior. |
+| `FR-ANA-001` | Source 6.11 / analytics design | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-002` | Source 6.11 / analytics design | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-003` | Source 6.11 / analytics design | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-007` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-008` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+| `FR-ANA-X-009` | Approved design or deterministic extension described by this requirement | Stories 1–3; SC-001–SC-009 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

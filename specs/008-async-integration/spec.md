@@ -20,7 +20,7 @@ A customer or admin always sees an appropriate idle, loading, success, empty, er
 
 **Acceptance Scenarios**:
 
-1. **Given** a data-dependent route takes longer than the short loading delay, **When** it is pending, **Then** a layout-shaped skeleton or honest loading state appears instead of blank content.
+1. **Given** a data-dependent route remains pending for 300 ms, **When** that threshold is reached, **Then** a layout-shaped skeleton or honest loading state appears instead of blank content.
 2. **Given** a request succeeds with no records, **When** rendering completes, **Then** a meaningful empty state appears distinct from error.
 3. **Given** a request fails, **When** the error state appears, **Then** a specific message and applicable retry action are available without breaking unrelated surfaces.
 4. **Given** create, update, login, register, checkout, or upload begins valid submission, **When** it is pending, **Then** the initiating action disables immediately, prevents duplicate submission, preserves layout, and describes the action in progress.
@@ -72,7 +72,7 @@ Customer flows from approximately 360 px through desktop and admin flows across 
 
 **Why this priority**: Accessibility and mobile usability are mandatory quality attributes, not optional polish.
 
-**Independent Test**: Complete core flows at 360 px, tablet, and desktop using keyboard only and accessibility inspection, including dynamic states and reduced-motion preference.
+**Independent Test**: Complete core flows at 360, 768, and 1280 px using keyboard only and WCAG 2.2 AA accessibility inspection, including dynamic states and reduced-motion preference.
 
 **Acceptance Scenarios**:
 
@@ -134,7 +134,7 @@ A developer or operator can repeat local setup, migrations, demo initialization,
 ### Functional Requirements
 
 - **UX-7.1 Standard UI states**: Every data-dependent component MUST define applicable `idle`, `loading`, `success`, `empty`, `error`, `submitting`, and `disabled` states; disabled reasons MUST be clear when not obvious, and pending content MUST NOT be an unexplained blank area.
-- **UX-7.2 Loading timing**: Very fast operations MAY avoid full loading feedback; operations exceeding a short delay MUST show loading. Route loading SHOULD use skeletons, with blocking full-screen state only when interaction must stop.
+- **UX-7.2 Loading timing**: Operations completing before 300 ms MAY avoid full loading feedback; an operation still pending at 300 ms MUST show loading. Route loading SHOULD use skeletons, with blocking full-screen state only when interaction must stop.
 - **UX-7.3 Skeletons**: Product grids/detail, customer order list, admin order/product lists, and analytics cards MUST use layout-approximating skeletons that avoid dramatic content shift.
 - **UX-7.4 Submission states**: Create, update, login, register, checkout, and upload actions MUST disable immediately after valid submission begins, use spinner plus clear action text, preserve control width, prevent multiples, and restore after error.
 - **UX-7.5 Form behavior**: Forms MUST perform obvious client validation and repeat critical validation server-side, show field errors nearby, focus the first invalid field, preserve valid data after server/network errors, and use specific known-cause messages.
@@ -148,18 +148,20 @@ A developer or operator can repeat local setup, migrations, demo initialization,
 - **UX-7.13 Accessibility**: The interface MUST be keyboard usable with visible focus, semantic labels, accessible names for icon-only controls, practical async announcements, non-color-only status, reduced nonessential motion, and readable contrast across dynamic themes.
 - **UX-7.14 Responsive design**: Customer flows MUST work from approximately 360 px through tablet/desktop. Admin pages MUST remain usable on mobile without uncontrolled horizontal page overflow, using responsive cards or controlled table scrolling where needed.
 - **NFR-001 Mobile-first customer experience**: Storefront browsing and checkout MUST prioritize mobile usability and performance.
-- **NFR-002 Initial data loading**: Initial page/product data MUST load efficiently and public pages MUST NOT download all admin or chatbot data.
-- **NFR-003 Chatbot dataset size**: Integrated chatbot behavior MUST remain responsive with 1,000–5,000 active entries, match on trusted server/database behavior, and never ship the complete knowledge base to the browser. Feature 006 owns matching.
-- **NFR-004 Database pagination**: Admin product, order, chatbot, and analytics lists MUST use pagination or bounded queries; domain features own query semantics and this feature verifies integration.
+- **NFR-002 Initial data loading**: Initial page/product data MUST load efficiently and public pages MUST NOT download all admin or chatbot data. Common seeded-demo product and customer data requests MUST achieve p95 response time at or below 2 seconds under 10 concurrent requests.
+- **NFR-003 Chatbot dataset size**: With 5,000 active entries and 10 concurrent requests, chatbot matching MUST achieve p95 at or below 1 second, use the Feature 001 timeout setting (default 3000 ms), match on trusted server/database behavior, and never ship the complete knowledge base to the browser. Feature 006 owns scoring and timeout outcomes.
+- **NFR-004 Database pagination**: Product/customer-facing lists MUST default to 24 items per page. Admin product, order, chatbot, and analytics lists MUST default to 20 and accept no page size above 100; domain features own query semantics and this feature verifies integration.
 - **NFR-005 Failure isolation**: Chatbot failure MUST NOT break storefront behavior; analytics-write failure MUST NOT block order creation or core navigation.
 - **NFR-006 Data consistency**: Integrated verification MUST prove order and order-item creation commit transactionally. Feature 004 owns transaction behavior.
 - **NFR-007 Browser refresh**: Refresh MUST retain a still-valid session, local cart, and persisted orders/admin data.
 - **NFR-008 Time handling**: Persistent timestamps MUST be UTC and user-visible times MUST use Vietnamese local time.
-- **INT-001 Abuse protection**: Lightweight protection MUST cover repeated failed login attempts, excessive account creation, excessive chatbot requests, and repeated order creation. Responses MUST be predictable; serverless limitations MUST be documented.
-- **INT-002 End-to-end coverage**: Automated end-to-end verification MUST cover browse/add/register/return, COD success and exact-one order, bank transfer with completed proof, failed-order state preservation, order ownership, admin denial, admin product/order operation with status history, chatbot matched/fallback/error, refresh persistence, and a 360 px customer flow.
-- **INT-003 Security verification**: Integrated checks MUST exercise server authorization, ownership, server validation, upload safety, safe error responses, secret/public configuration separation, and sensitive-log exclusions.
-- **INT-004 Setup and deployment verification**: Setup MUST define required configuration, migrations, repeatable seed, database/storage readiness, production build, and one-project deployment. Production/externally integrated environments MUST fail closed rather than silently select local adapters.
-- **INT-005 Domain ownership**: This feature MUST consume the contracts and observable behaviors owned by Features 001–007 and MUST NOT create alternate authentication, catalog, cart, order, storage, chatbot, or analytics domain rules.
+- **UX-X-001 Abuse protection**: Defaults are failed login 5 attempts per 15 minutes keyed by hashed IP plus normalized account identity; registration 5 per hour per hashed IP; chatbot 30 per minute per session plus hashed IP; and order creation 5 per 10 minutes per authenticated user. Limited responses MUST be predictable. Serverless distribution/reset limitations and the fact that these are lightweight MVP controls MUST be documented.
+- **UX-X-002 End-to-end coverage**: Automated end-to-end verification MUST cover browse/add/register/return, COD success and exact-one order, bank transfer with completed proof, failed-order state preservation, order ownership, admin denial, admin product/order operation with status history, chatbot matched/fallback/error, refresh persistence, and customer flows at 360, 768, and 1280 px.
+- **UX-X-003 Security verification**: Integrated checks MUST exercise server authorization, ownership, server validation, upload safety, safe error responses, secret/public configuration separation, and sensitive-log exclusions.
+- **UX-X-004 Setup and deployment verification**: Setup MUST define required configuration, migrations, repeatable seed, database/storage readiness, production build, and one-project deployment. Production/externally integrated environments MUST fail closed rather than silently select local adapters.
+- **UX-X-005 Domain ownership**: This feature MUST consume the contracts and observable behaviors owned by Features 001–007 and MUST NOT create alternate authentication, catalog, cart, order, storage, chatbot, or analytics domain rules.
+- **UX-X-006 Import and reporting bounds**: Chatbot CSV/JSON import MUST accept no file over 5 MB and no more than 5,000 rows. Analytics summaries MUST default to the latest 30 days, allow no range above 366 days, and limit each top-ranked list to 20 entries. The image-upload default remains 4 MB and is unrelated to the chatbot import limit.
+- **UX-X-007 Accessibility release gate**: Targeted customer/admin flows at 360, 768, and 1280 px MUST satisfy WCAG 2.2 AA, report zero automated serious or critical violations, and pass keyboard/manual gates. A critical barrier is any issue that prevents a user from completing a core action or perceiving/operating required content without a mouse or with assistive technology; any critical barrier blocks release.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -172,15 +174,16 @@ A developer or operator can repeat local setup, migrations, demo initialization,
 
 ### Measurable Outcomes
 
-- **SC-001**: Every enumerated data surface demonstrates all applicable standard states; no tested pending state renders an unexplained blank area and every recoverable error exposes an action.
-- **SC-002**: All create/update/auth/checkout/upload controls prevent repeated activation while pending and show server-confirmed success only.
-- **SC-003**: Upload integration passes every state from empty through removal, rejects over-4-MB default files, and preserves checkout data for every upload/removal failure fixture.
-- **SC-004**: Checkout and chatbot failure/timeout tests preserve user context, restore usable controls, and never confuse technical error with success or fallback.
-- **SC-005**: Core customer journeys are completable with keyboard only at 360 px without uncontrolled horizontal overflow, and targeted pages expose no critical accessibility barrier during release verification.
+- **SC-001**: Every enumerated data surface demonstrates all applicable standard states; a surface still pending at 300 ms shows feedback, no pending state renders an unexplained blank area, and every recoverable error exposes an action.
+- **SC-002**: Common seeded-demo product/customer requests achieve p95 at or below 2 seconds under 10 concurrent requests; product/customer pages return at most 24 items by default and admin pages default to 20 with a hard maximum of 100.
+- **SC-003**: Upload integration passes every state from empty through removal, rejects images over the 4 MB default, and preserves checkout data for every upload/removal failure case.
+- **SC-004**: Chatbot with 5,000 active entries at 10 concurrent requests achieves p95 at or below 1 second; timeout by the default 3000 ms stops thinking, preserves context, restores controls, and never appears as fallback.
+- **SC-005**: Core journeys at 360, 768, and 1280 px satisfy WCAG 2.2 AA with zero automated serious/critical violations, pass keyboard/manual gates, and contain zero critical barriers or uncontrolled horizontal overflow.
 - **SC-006**: Direct cross-role and cross-owner access is denied, malicious server input is rejected, and representative responses/browser content/logs expose zero secrets, sensitive values, raw proof content, or stack traces.
-- **SC-007**: Each of the four abuse-protected action classes reaches a predictable limited response under excessive use and becomes available again according to the communicated policy.
-- **SC-008**: Before release, every required core journey produces its specified observable result, including exact-one order creation, failure isolation, ownership protection, admin processing, chatbot outcomes, refresh persistence, and 360 px usability.
-- **SC-009**: A new operator following maintained setup information can reach a usable sample storefront and repeat the preparation safely; incomplete production configuration fails closed, while complete configuration yields one deployable application whose core customer/admin journeys use the configured persistent services.
+- **SC-007**: Each abuse-protected action limits exactly at its stated default policy and becomes available again after the stated window, subject to documented serverless limitations.
+- **SC-008**: Chatbot imports over 5 MB or 5,000 rows are rejected; analytics defaults to 30 days, rejects ranges over 366 days, and returns at most 20 entries per top list.
+- **SC-009**: Before release, every required core journey produces its specified observable result, including exact-one order creation, failure isolation, ownership protection, admin processing, chatbot outcomes, refresh persistence, and all three reference viewports.
+- **SC-010**: A new operator following maintained setup information can reach a usable sample storefront and repeat preparation safely; incomplete production configuration fails closed, while complete configuration yields one deployable application whose core journeys use configured persistent services.
 
 ## Assumptions and Dependencies
 
@@ -193,6 +196,36 @@ A developer or operator can repeat local setup, migrations, demo initialization,
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| UX sections `7.1`–`7.14`; `NFR-001`–`NFR-008`; cross-feature security/abuse, E2E, setup, build, and deployment verification from definition of done | This spec owns cross-feature UI-state conventions, upload/chatbot/checkout recovery integration, accessibility/responsiveness, abuse integration, E2E and security verification, and setup/deploy readiness verification. It owns no duplicated domain behavior. | Consumes Features 001–007. Each preceding spec remains authoritative for its domain requirements and data. |
+| `UX-7.1` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.2` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.3` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.4` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.5` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.6` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.7` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.8` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.9` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.10` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.11` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.12` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.13` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `UX-7.14` | Source UX section 7 | Stories 1–6; SC-001–SC-010 |
+| `NFR-001` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `NFR-002` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `NFR-003` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `NFR-004` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `NFR-005` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `NFR-006` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `NFR-007` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `NFR-008` | Source performance/reliability section 11 | Stories 1–6; SC-001–SC-010 |
+| `UX-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+| `UX-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+| `UX-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+| `UX-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+| `UX-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+| `UX-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+| `UX-X-007` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-010 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

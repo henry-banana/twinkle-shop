@@ -86,7 +86,7 @@ An admin reads and updates the shop's shared operational settings once so storef
 
 **Acceptance Scenarios**:
 
-1. **Given** an authenticated admin, **When** settings are read, **Then** the response includes shop name, Instagram URL, pickup address, inner-city shipping fee, outer-city/province shipping fee, bank name, bank account number, bank account holder, bank-transfer instructions, chatbot fallback response, chatbot match threshold, and maximum image-upload size.
+1. **Given** an authenticated admin, **When** settings are read, **Then** the response includes all 17 authoritative settings defined by the settings contract.
 2. **Given** an admin submits valid changes, **When** the update succeeds, **Then** the new values become the single current source consumed by dependent features and success is reported only after persistence.
 3. **Given** invalid settings or a failed update, **When** the error is returned, **Then** the shared predictable error shape identifies corrective action and no unreported partial update occurs.
 4. **Given** a visitor or customer calls the settings administration behavior directly, **When** server authorization is evaluated, **Then** read/update administration is denied.
@@ -114,13 +114,37 @@ An admin reads and updates the shop's shared operational settings once so storef
 - **FR-AUTH-002 Sign-in**: Sign-in MUST accept email and password and MUST use the same generic failure message, `Email hoặc mật khẩu không chính xác.`, for an unknown email and an incorrect password.
 - **FR-AUTH-003 Session**: Sessions MUST use secure HTTP-only cookies, expose neither password hashes nor session secrets to the browser, expire after a configured period, persist across refresh while valid, and be cleared and invalidated on sign-out.
 - **FR-AUTH-004 Account page**: The customer account area MUST display customer name, customer email, order-history access, and a sign-out action. Profile editing, email verification, and password recovery are excluded.
-- **FND-001 Endpoint equivalence**: Equivalent server behavior MUST exist for registration, sign-in, sign-out, and current-session lookup regardless of final URL naming. Each behavior MUST validate input and return the shared response convention.
-- **FND-002 Return destination**: Authentication initiated by a protected internal flow MUST preserve and honor a safe internal return destination after success; unsafe or external destinations MUST be rejected.
-- **FND-003 Shared response contract**: Service operations MUST provide a predictable success or error shape, appropriate outcome status, stable machine-readable error codes where useful, actionable messages, and field errors where applicable; responses MUST NOT expose stack traces.
-- **FND-004 Shared validation and authorization**: Shared validation rules MUST be applied server-side. Authentication, role, and ownership decisions MUST be enforced by trusted server behavior rather than UI visibility.
-- **FND-005 Environment readiness**: Required configuration MUST be centrally validated per environment. Missing required production credentials MUST cause an explicit readiness failure, and public configuration MUST contain no secret.
-- **FR-SET-001 Configurable settings**: Admin MUST be able to read and update, or the system MUST centrally configure, shop name, Instagram URL, pickup address, inner-city shipping fee, outer-city/province shipping fee, bank name, bank account number, bank account holder, bank-transfer instructions, chatbot fallback response, chatbot match threshold, and maximum image-upload size. Each setting MUST have one authoritative current value and MUST NOT be duplicated across unrelated UI components.
-- **FND-006 Settings behavior**: Equivalent predictable server behavior MUST exist for authorized settings read/update regardless of final URL naming. Administration MUST verify `ADMIN`, validate all submitted values, avoid unreported partial updates, return the shared response convention, and expose only explicitly public non-sensitive values to storefront consumers.
+- **FR-AUTH-X-001 Endpoint equivalence**: Equivalent server behavior MUST exist for registration, sign-in, sign-out, and current-session lookup regardless of final URL naming. Each behavior MUST validate input and return the shared response convention.
+- **FR-AUTH-X-002 Return destination**: Authentication initiated by a protected internal flow MUST preserve and honor a safe internal return destination after success; unsafe or external destinations MUST be rejected.
+- **FR-AUTH-X-003 Shared response contract**: Service operations MUST provide a predictable success or error shape, appropriate outcome status, stable machine-readable error codes where useful, actionable messages, and field errors where applicable; responses MUST NOT expose stack traces.
+- **FR-AUTH-X-004 Shared validation and authorization**: Shared validation rules MUST be applied server-side. Authentication, role, and ownership decisions MUST be enforced by trusted server behavior rather than UI visibility.
+- **FR-AUTH-X-005 Environment readiness**: Required configuration MUST be centrally validated per environment. Missing required production credentials MUST cause an explicit readiness failure, and public configuration MUST contain no secret.
+- **FR-SET-001 Configurable settings**: Admin MUST be able to read and edit every business setting in the authoritative settings contract. Each setting MUST have one current value and MUST NOT be duplicated across unrelated UI components.
+- **FR-AUTH-X-006 Settings behavior**: Equivalent predictable server behavior MUST exist for authorized settings read/update regardless of final URL naming. Administration MUST verify `ADMIN`, validate all submitted values, avoid unreported partial updates, return the shared response convention, and expose each value only to the consumers allowed by the settings contract.
+
+#### Authoritative Settings Contract
+
+The first 12 keys preserve `FR-SET-001`; the pickup/delivery labels and optional QR value make `FR-CHK-003`/`FR-CHK-004` deterministic, and `chatbot_timeout_ms` defines the timeout already required by chatbot recovery.
+
+| Key | Type, validation, and safe default | Visibility | Consumers |
+|---|---|---|---|
+| `shop_name` | Non-blank text, 1–100 characters; default `Twinkle Heart` | Public | Storefront, admin |
+| `instagram_url` | Absolute HTTPS URL; default is the approved shop Instagram URL supplied during setup | Public | Storefront/contact/chatbot fallback, analytics click source, admin |
+| `pickup_address` | Non-blank text, 1–300 characters; default is the approved pickup address supplied during setup | Authenticated checkout and admin | Checkout, order calculation/display, admin |
+| `pickup_delivery_label` | Text, 1–80 characters; default `Nhận tại cửa hàng` | Checkout consumers and admin | Checkout, orders, admin |
+| `inner_city_delivery_label` | Text, 1–80 characters; default `Giao hàng nội thành` | Checkout consumers and admin | Checkout, orders, admin |
+| `outer_city_delivery_label` | Text, 1–80 characters; default `Giao hàng ngoại thành/tỉnh` | Checkout consumers and admin | Checkout, orders, admin |
+| `inner_city_shipping_fee_vnd` | Integer VND, at least 0; default is the approved source/demo fee supplied during setup | Checkout consumers and admin | Checkout totals, trusted order calculation, admin |
+| `outer_city_shipping_fee_vnd` | Integer VND, at least 0; default is the approved source/demo fee supplied during setup | Checkout consumers and admin | Checkout totals, trusted order calculation, admin |
+| `bank_name` | Non-blank text, 1–100 characters; default supplied during secure setup | Authenticated checkout and admin | Bank-transfer checkout, order administration |
+| `bank_account_number` | Text, 1–50 characters using configured account format; default supplied during secure setup | Authenticated checkout and admin | Bank-transfer checkout, admin |
+| `bank_account_holder` | Non-blank text, 1–100 characters; default supplied during secure setup | Authenticated checkout and admin | Bank-transfer checkout, admin |
+| `bank_transfer_instructions` | Text, 1–500 characters; default supplied during setup | Authenticated checkout and admin | Bank-transfer checkout, admin |
+| `bank_transfer_qr` | Optional approved QR asset/reference or representation, maximum 500 characters; default absent | Authenticated checkout and admin | Bank-transfer checkout, admin |
+| `chatbot_fallback_response` | Non-blank approved text, 1–500 characters; default is the source fallback response | Visible when returned by chatbot; editable by admin | Chatbot, admin |
+| `chatbot_match_threshold` | Number from 0 through 1; default `0.55` | Server and admin only | Chatbot matcher/test, admin |
+| `chatbot_timeout_ms` | Integer from 500 through 10,000 milliseconds; default `3000` | Server and admin only | Chatbot matcher/recovery, admin |
+| `maximum_image_upload_bytes` | Integer from 1 through 4,194,304 bytes; default `4,194,304` (4 MB) | Upload clients and admin | Product/proof upload validation and presentation, admin |
 - **SEC-001 Password security**: Passwords MUST never be stored in plain text. Password hashes MUST never be returned to the browser.
 - **SEC-002 Server authorization**: All admin actions MUST verify the `ADMIN` role on the server. Hiding an admin button in the UI is not sufficient authorization.
 - **SEC-003 Ownership checks**: The foundation MUST provide the authenticated identity needed for customer-order operations to verify that the signed-in customer owns the requested order; Feature 004 owns order query enforcement.
@@ -133,7 +157,7 @@ An admin reads and updates the shop's shared operational settings once so storef
 
 - **User**: A person with a unique normalized email, display name, password hash, role (`CUSTOMER` or `ADMIN`), and creation/update times. Public registration always defaults to `CUSTOMER`.
 - **Session**: A revocable, expiring authenticated relationship to one user. The browser possesses only an opaque session reference; authentication secrets are not exposed.
-- **Site Setting**: One authoritative configuration entry identified by key, containing a validated value, update time, and optional updating admin identity. The owned key set is shop name, Instagram URL, pickup address, inner-city shipping fee, outer-city/province shipping fee, bank name, bank account number, bank account holder, bank-transfer instructions, chatbot fallback response, chatbot match threshold, and maximum image-upload size; public visibility is explicit per key.
+- **Site Setting**: One of the 17 authoritative contract entries, identified by key and containing its validated typed value, visibility policy, update time, and updating admin identity.
 
 ## Success Criteria *(mandatory)*
 
@@ -147,7 +171,7 @@ An admin reads and updates the shop's shared operational settings once so storef
 - **SC-006**: Automated response and log scans find zero password values, password hashes, full session tokens, provider credentials, or stack traces.
 - **SC-007**: Every required authentication behavior—register, sign in, sign out, and current session—passes an independent contract scenario using the same success/error convention.
 - **SC-008**: Every supported production-readiness test either reports all mandatory configuration present or fails before serving traffic with a non-secret diagnostic.
-- **SC-009**: An authorized admin can read and update all 12 `FR-SET-001` values, and every dependent surface observes the same current values without a second independently maintained copy.
+- **SC-009**: An authorized admin can read and edit all 17 settings, and every dependent surface observes the same current values without a second independently maintained copy.
 - **SC-010**: Invalid settings and non-admin settings-administration requests persist zero changes and return the shared predictable error structure in 100% of representative scenarios.
 - **SC-011**: Public settings reads expose 100% of required non-sensitive consumer values and zero protected environment values or administration-only data.
 
@@ -165,6 +189,25 @@ An admin reads and updates the shop's shared operational settings once so storef
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-AUTH-001`–`FR-AUTH-004`; `FR-SET-001`; User role/data section `8.1 User`; Site Setting data section 8.13; public authentication and admin settings endpoint equivalence; API response principles; `SEC-001`–`SEC-004`; `SEC-007`–`SEC-009`; registration acceptance criteria 12.1 | This spec owns identity, registration, session lifecycle, all centrally configurable site settings, authorized settings read/update behavior, shared response/validation conventions, foundational authorization, secret/logging policy, and environment readiness. | Features 002–007 consume applicable settings without duplicating them. Feature 004 provides order history and enforces order ownership. Feature 008 integrates and verifies UX, abuse controls, security, setup, and deployment. |
+| `FR-AUTH-001` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-002` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-003` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-004` | Source 6.3 / approved auth design | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
+| `FR-SET-001` | Source 6.10 and data 8.13 | Stories 1–5; SC-001–SC-011 |
+| `FR-AUTH-X-006` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-011 |
+| `SEC-001` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+| `SEC-002` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+| `SEC-003` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+| `SEC-004` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+| `SEC-007` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+| `SEC-008` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+| `SEC-009` | Source security section 10 | Stories 1–5; SC-001–SC-011 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

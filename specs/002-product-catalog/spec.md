@@ -113,10 +113,10 @@ A development or demo operator loads six existing Twinkle Heart sample products 
 - **FR-ADM-PROD-002 Product creation and editing**: Admin MUST be able to manage name, slug, description, category, base price, active state, bestseller state, availability state, maximum quantity per order, image relationships, and variants.
 - **FR-ADM-PROD-003 Product variants**: A variant MUST belong to one product and support its own identity, name, optional price override, optional image relationship, active state, and lifecycle timestamps.
 - **FR-ADM-PROD-004 Product deletion**: An unreferenced product MAY be physically deleted. A product referenced by any order MUST NOT be physically deleted through product administration and MUST offer deactivation instead.
-- **FR-CAT-001 Category integrity**: Public browsing MUST expose only active categories and coherent active product/category relationships. Admin changes MUST preserve unique category and product identifiers.
-- **FR-CAT-002 Money and history compatibility**: Catalog money MUST be represented as integer VND amounts. Product edits MUST NOT alter snapshots already owned by historical order items.
-- **FR-CAT-003 Corrected seed catalog**: Development and demo initialization MUST provide the six existing Twinkle Heart sample products with corrected categories and MUST be repeatable without unintended duplication.
-- **FR-CAT-004 Administration security**: Product, category, variant, and image-relation changes MUST be validated and authorized as admin operations on the server using Feature 001's shared conventions.
+- **FR-STO-X-001 Category integrity**: Public browsing MUST expose only active categories and coherent active product/category relationships. Admin changes MUST preserve unique category and product identifiers.
+- **FR-STO-X-002 Money and history compatibility**: Catalog money MUST be represented as integer VND amounts. Product edits MUST NOT alter snapshots already owned by historical order items.
+- **FR-STO-X-003 Corrected seed catalog**: Development and demo initialization MUST provide the six existing Twinkle Heart sample products with corrected categories and MUST be repeatable without unintended duplication.
+- **FR-ADM-PROD-X-001 Administration security**: Product, category, variant, and image-relation changes MUST be validated and authorized as admin operations on the server using Feature 001's shared conventions.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -150,6 +150,19 @@ A development or demo operator loads six existing Twinkle Heart sample products 
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-STO-001`–`FR-STO-004`; `FR-ADM-PROD-001`–`FR-ADM-PROD-004`; data sections 8.2–8.6 as applicable; initial seed data requirements | This spec owns catalog data and behavior, storefront browsing/detail, admin product/category/variant management, image relationships, safe deletion, and the six corrected sample products. | Feature 001 supplies shared security/contracts. Feature 005 owns storage-provider implementation. Feature 003 consumes selections. Feature 004 owns order references and snapshots. Feature 008 owns integrated async/accessibility verification. |
+| `FR-STO-001` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
+| `FR-STO-002` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
+| `FR-STO-003` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
+| `FR-STO-004` | Source 6.1 / catalog design | Stories 1–5; SC-001–SC-008 |
+| `FR-ADM-PROD-001` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
+| `FR-ADM-PROD-002` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
+| `FR-ADM-PROD-003` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
+| `FR-ADM-PROD-004` | Source 6.8 / catalog admin design | Stories 1–5; SC-001–SC-008 |
+| `FR-STO-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-STO-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-STO-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+| `FR-ADM-PROD-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–5; SC-001–SC-008 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

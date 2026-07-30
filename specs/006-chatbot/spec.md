@@ -56,7 +56,8 @@ The browser keeps visible messages for the current browsing session, immediately
 1. **Given** a user submits a question, **When** it is accepted for processing, **Then** the customer message appears immediately and remains visible during the result.
 2. **Given** several questions in one browsing session, **When** the chat is reopened during that session, **Then** the visible conversation remains available.
 3. **Given** the matcher fails or times out, **When** processing ends, **Then** the question stays visible, a retryable error appears, and input becomes usable; an unrelated fallback is not substituted.
-4. **Given** a question is submitted, **When** its query record is persisted, **Then** it includes session identity, optional user identity, original question, optional matched entry, score, result type, and timestamp.
+4. **Given** an accepted valid question resolves as `MATCHED` or `FALLBACK`, **When** delivery completes, **Then** exactly one query-record write is attempted with all required fields.
+5. **Given** that query-record write fails, **When** the result is delivered, **Then** the approved answer/fallback remains available, a sanitized warning is recorded, and admin data availability is marked degraded rather than complete.
 
 ---
 
@@ -125,18 +126,32 @@ An admin requests a bounded list of frequently unanswered normalized questions t
 ### Functional Requirements
 
 - **FR-CHAT-001 Chatbot nature**: The chatbot MUST be retrieval and matching only, MUST NOT call an LLM, Gemini, or any generative model, MUST NOT invent answers, and MUST support up to 5,000 approved question-answer cases.
-- **FR-CHAT-002 Knowledge entry**: Each entry MUST support ID, intent/topic key, canonical question, alternative questions, keywords, approved answer, category, optional related product IDs, priority, active state, and creation/update times.
+- **FR-CHAT-002 Knowledge entry**: Each entry MUST support ID, intent/topic key, canonical question, alternative questions, keywords, approved answer, category, optional related product IDs, integer priority from 0 through 100 (default 0), active state, and creation/update times.
 - **FR-CHAT-003 Question normalization**: Matching MUST trim whitespace, lowercase, normalize repeated whitespace, remove irrelevant punctuation, and compare forms with and without Vietnamese diacritics while preserving the original question for display and permitted analytics.
-- **FR-CHAT-004 Matching**: Matching MUST deterministically combine canonical-question similarity, alternative-question similarity, keyword overlap, exact-phrase bonus, and entry priority. Results MUST include best approved answer, match score, matched entry ID when applicable, and exact result type `MATCHED` or `FALLBACK`. The externally mandated matching mechanism is recorded in Assumptions and Dependencies.
-- **FR-CHAT-005 Threshold and fallback**: A best score below the configured threshold MUST return the configured fixed fallback. The chatbot MUST NOT combine unrelated answers or generate new claims.
-- **FR-CHAT-006 Chat session**: The browser MUST keep the visible conversation during the current browsing session. Permanent transcript storage is not required. Each submitted question SHOULD create a Chatbot Query with session ID, optional user ID, original question, optional matched entry ID, score, result type, and timestamp.
+- **FR-CHAT-004 Matching**: Matching MUST use the deterministic scoring contract below and return best approved answer, clamped match score, matched entry ID when applicable, and exact result type `MATCHED` or `FALLBACK`. The externally mandated candidate mechanism is recorded in Assumptions and Dependencies.
+- **FR-CHAT-005 Threshold and fallback**: A result is `MATCHED` exactly when its final score is greater than or equal to the authoritative `chatbot_match_threshold` setting, whose default is `0.55`; otherwise the configured fixed fallback is returned. The chatbot MUST NOT combine unrelated answers or generate new claims.
+- **FR-CHAT-006 Chat session**: The browser MUST keep the visible conversation during the current browsing session. Permanent transcript storage is not required. For each accepted valid question that reaches `MATCHED` or `FALLBACK`, the chatbot MUST attempt exactly one Chatbot Query record containing session ID, optional user ID, original and normalized question, optional matched entry ID, score, result type, and timestamp. Persistence failure MUST NOT withhold the answer/fallback; it MUST emit only a sanitized operational warning and make resulting analytics incompleteness explicit to admin summaries.
 - **FR-CHAT-007 Knowledge administration**: Admin MUST be able to list, search, category/active-state filter, create, edit, activate/deactivate, delete an unused entry, and test a question against the production-equivalent matcher.
 - **FR-CHAT-008 Bulk import**: Admin MUST be able to import CSV or JSON with required-field validation, valid/invalid counts, row-level errors, explicit duplicate-intent policy, and no unreported partial import. Preview MUST precede confirmed writes.
 - **FR-CHAT-009 Unanswered questions**: Admin analytics MUST provide a bounded frequency-ranked list of fallback questions so approved knowledge can be expanded.
-- **BOT-001 Deterministic tie resolution**: Equal aggregate scores MUST be resolved by entry priority and a stable final tie-break; identical inputs and data MUST produce identical results.
-- **BOT-002 Server-side bounded matching**: Matching and knowledge pagination MUST occur on trusted server/database behavior and MUST NOT send the complete 1,000–5,000-entry knowledge base to public browsers.
-- **BOT-003 Failure isolation**: Match/query/analytics failures MUST NOT break the storefront. An actual matcher failure or timeout MUST be distinguishable from `FALLBACK`, keep the user question, and allow retry.
-- **BOT-004 Administration security**: All knowledge changes, imports, and admin tests MUST validate input and verify `ADMIN` server-side. Public query submission MUST receive lightweight abuse protection through Feature 008 integration.
+- **FR-CHAT-X-001 Deterministic tie resolution**: Results MUST sort by final score descending, entry priority descending, canonical similarity descending, then immutable entry ID ascending; identical inputs and data MUST produce identical results.
+- **FR-CHAT-X-002 Server-side bounded matching**: Matching and knowledge pagination MUST occur on trusted server/database behavior and MUST NOT send the complete 1,000–5,000-entry knowledge base to public browsers.
+- **FR-CHAT-X-003 Failure isolation**: Match/query/analytics failures MUST NOT break the storefront. Matching uses the authoritative `chatbot_timeout_ms` setting, default `3000`; timeout MUST stop thinking, return a retryable technical error rather than fallback, and permit retry.
+- **FR-CHAT-X-004 Administration security**: All knowledge changes, imports, and admin tests MUST validate input and verify `ADMIN` server-side. Public query submission MUST receive lightweight abuse protection through Feature 008 integration.
+- **FR-CHAT-X-005 Query-data availability**: Admin fallback/analytics views MUST distinguish complete available query data from known degraded/unavailable query persistence and MUST NOT present missing records as verified zero activity.
+
+#### Deterministic Scoring Contract
+
+For each active candidate, all similarities and components are normalized to `[0,1]` before weighting:
+
+`score = clamp(0.45 × canonical_trigram + 0.25 × best_alternative_trigram + 0.20 × unique_keyword_overlap + exact_phrase_bonus + priority_bonus, 0, 1)`
+
+- `canonical_trigram` is trigram similarity against the normalized canonical question.
+- `best_alternative_trigram` is the highest trigram similarity among normalized alternative questions, or 0 when none exists.
+- `unique_keyword_overlap` is the fraction of the entry's unique normalized keywords present in the normalized question; duplicate keywords count once and an entry with no keywords contributes 0.
+- `exact_phrase_bonus` is `0.05` when the normalized canonical or any normalized alternative occurs as an exact phrase, otherwise 0; it never exceeds 5%.
+- `priority_bonus` is `priority ÷ 100 × 0.05` for the allowed 0–100 priority; it never exceeds 5%.
+- The final score is clamped to `[0,1]`, compared inclusively with the authoritative threshold, then ordered by the tie-break contract.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -149,20 +164,20 @@ An admin requests a bounded list of frequently unanswered normalized questions t
 
 ### Measurable Outcomes
 
-- **SC-001**: Approved above-threshold fixtures return the expected stored answer and entry ID; below-threshold fixtures return only the configured fallback in 100% of matcher tests.
-- **SC-002**: Repeating each fixture 100 times against unchanged data produces the same result type, entry ID, and score every time.
-- **SC-003**: Accented/unaccented, case, punctuation, and repeated-whitespace variants of representative Vietnamese questions reach the intended comparable candidate set while preserving original text.
-- **SC-004**: Static and runtime integration checks observe zero calls to generative AI/LLM providers and zero generated or combined answer text.
-- **SC-005**: Matching remains responsive under the agreed service timeout with 1,000, 3,000, and 5,000 active entries in representative test data, without transferring the full knowledge set to the browser.
-- **SC-006**: Every submitted valid question creates a complete query record when persistence is available; fallback summaries exclude matched records and return a bounded ranked result.
+- **SC-001**: Scores for reference cases equal the specified weighted formula after clamping; scores at `0.55` match under the default threshold, while scores below `0.55` return only the configured fallback.
+- **SC-002**: Repeating each case 100 times against unchanged data produces the same result type, entry ID, and score, including ties resolved by score, priority, canonical similarity, then immutable ID.
+- **SC-003**: Accented/unaccented, case, punctuation, and repeated-whitespace variants of representative Vietnamese questions reach the intended comparable candidate set while preserving original text; duplicate keywords never increase overlap.
+- **SC-004**: Verification observes zero calls to generative AI/LLM providers and zero generated or combined answer text.
+- **SC-005**: With 5,000 active entries and 10 concurrent requests, matching response time is p95 at or below 1 second; no request transfers the full knowledge set, and requests reaching the default 3,000 ms timeout stop thinking and offer retry.
+- **SC-006**: Exactly one Chatbot Query write is attempted for every accepted valid `MATCHED` or `FALLBACK` question; persistence failure never suppresses delivery, emits no sensitive warning data, and marks admin query-derived data degraded/unavailable.
 - **SC-007**: Mixed-file import preview reports 100% of invalid rows with row-level errors and performs zero writes until confirmation; a failed confirmed import never reports silent partial success.
-- **SC-008**: Matcher failure and timeout scenarios stop processing feedback, preserve the question, restore input, and offer retry in 100% of integration tests.
+- **SC-008**: Matcher failure and timeout scenarios stop processing feedback, preserve the question, restore input, and offer retry in 100% of integrated scenarios.
 
 ## Assumptions and Dependencies
 
 - Deterministic PostgreSQL `pg_trgm` plus keyword matching is externally mandated and is a fixed requirement, not an optional implementation detail. Production persistence is Neon PostgreSQL.
-- The active knowledge set is expected to range from 1,000 to 5,000 entries; administration and summaries use pagination or bounded queries.
-- Feature 001 supplies admin/customer identity, authorization, validation/error conventions, central threshold/fallback settings, and persistent foundations.
+- The active knowledge set is expected to range from 1,000 to 5,000 entries. Feature 008 defines admin pagination defaults and a chatbot import limit of 5 MB and 5,000 rows; this feature applies those bounds without changing matching semantics.
+- Feature 001 supplies admin/customer identity, authorization, validation/error conventions, and the authoritative fallback, `0.55` default threshold, and `3000` ms default timeout settings.
 - Feature 002 supplies optional related product identities and public active-state checks; chatbot results never invent product relationships.
 - Feature 007 owns analytics-event persistence and analytics presentation. This feature owns Chatbot Query persistence and provides bounded fallback-frequency data.
 - Feature 008 owns integrated thinking/error/timeout accessibility, rate limiting, responsive behavior, and end-to-end recovery verification without changing matching rules.
@@ -170,6 +185,21 @@ An admin requests a bounded list of frequently unanswered normalized questions t
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-CHAT-001`–`FR-CHAT-009`; data sections 8.10–8.11; chatbot acceptance 12.5; `NFR-003` domain capacity allocation | This spec solely owns knowledge/query data, Vietnamese normalization, deterministic `pg_trgm`+keyword scoring, threshold and approved answer/fallback, current-session conversation semantics, admin CRUD/test/import, and fallback-frequency input. | Feature 001 provides identity/settings. Feature 002 provides related products. Feature 007 consumes analytics events. Feature 008 verifies async/accessibility/abuse integration. |
+| `FR-CHAT-001` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-002` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-003` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-004` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-005` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-006` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-007` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-008` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-009` | Source 6.7 / deterministic chatbot design | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
+| `FR-CHAT-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-008 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.

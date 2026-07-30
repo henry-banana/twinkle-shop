@@ -20,7 +20,7 @@ A signed-in customer submits cart identities and checkout choices. The order aut
 
 **Acceptance Scenarios**:
 
-1. **Given** a signed-in customer has valid available products in the cart, **When** checkout is submitted successfully, **Then** exactly one order and its order items are persisted, the server-calculated total is stored, an order code is returned, and the cart is cleared.
+1. **Given** a signed-in customer has valid available products in the cart, **When** checkout is submitted successfully, **Then** exactly one order and its order items are persisted, the server-calculated total is stored, and an authoritative order code and summary are returned so Feature 003 can clear the cart.
 2. **Given** browser-supplied prices or fees differ from current catalog and settings, **When** the order is created, **Then** stored subtotal, shipping fee, and total use current trusted values.
 3. **Given** the same customer submission identity is repeated by clicks or network retries, **When** processing completes, **Then** at most one order exists and a completed retry resolves to the same successful order result.
 4. **Given** bank transfer is selected without a valid owned uploaded proof, **When** submission is processed, **Then** no order is created and the proof requirement is explained.
@@ -107,8 +107,8 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 
 **Acceptance Scenarios**:
 
-1. **Given** a customer owns a bank-transfer order whose proof state is `REJECTED` and owns a new ready private proof, **When** replacement succeeds, **Then** the new proof is linked, the former proof is no longer the active reference, and proof state transitions to `UPLOADED`.
-2. **Given** proof replacement succeeds, **When** the order is read, **Then** its order status is unchanged and the replacement awaits a new admin review.
+1. **Given** a customer owns a bank-transfer order whose proof state is `REJECTED` and owns a new ready private proof, **When** replacement succeeds, **Then** the new proof is linked as the active revision, the former revision is retained as superseded, and proof state transitions to `UPLOADED`.
+2. **Given** proof replacement succeeds, **When** the order is read, **Then** its order status is unchanged, the replacement awaits a new admin review, and the prior proof/review remains available to authorized administration as immutable history.
 3. **Given** the replacement asset belongs to another user, is public/product imagery, is incomplete, or is linked to another order, **When** replacement is requested, **Then** the request is denied and the current proof reference and `REJECTED` state remain unchanged.
 4. **Given** a customer attempts replacement for another customer's order or for a proof not in `REJECTED`, **When** ownership/state validation runs, **Then** no order or proof relationship changes.
 5. **Given** an admin opens the order after a successful replacement, **When** proof review is displayed, **Then** the newly linked `UPLOADED` proof is available for accept/reject review without an automatic order-status transition.
@@ -134,10 +134,10 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 
 - **FR-CHK-005 Server-side order calculation**: At submission, the order authority MUST load current products and variants, reject inactive or invalid selections, use trusted catalog prices rather than browser prices, calculate subtotal, derive shipping fee from the selected configured delivery method, calculate final total, validate proof requirements and ownership, and generate a unique human-readable order code.
 - **FR-CHK-006 Idempotent submission**: Repeated clicks, retries, and slow-network replays MUST NOT create duplicate orders. Duplicate protection MUST be authoritative and customer-scoped; a repeated completed logical submission MUST resolve to the existing successful result.
-- **FR-CHK-007 Successful order**: Successful creation MUST commit the order, all order-item snapshots, applicable proof link, and initial status/history as one complete result; save the initial status; attempt an `order_created` analytics event; and return an order code and server-calculated summary so Feature 003 can clear the cart and show success.
+- **FR-CHK-007 Successful order**: Successful creation MUST commit the order, all order-item snapshots, applicable initial proof revision, and initial status/history as one complete result; save the initial status; attempt an `order_created` analytics event; and return the authoritative persisted order code and server-calculated summary. Feature 003 solely owns clearing the browser cart after receiving that result.
 - **FR-CHK-008 Failed order**: Failed creation MUST return a clear retryable or corrective error, MUST NOT report success or clear client state, and MUST cause an uploaded orphan proof to be removed immediately or marked for cleanup through Feature 005.
 - **FR-ORD-001 Order statuses**: The only MVP order statuses are `PENDING_CONFIRMATION`, `CONFIRMED`, `PREPARING`, `SHIPPING`, `COMPLETED`, and `CANCELLED`. Initial status MUST be `PENDING_CONFIRMATION`. Allowed transitions are `PENDING_CONFIRMATION` to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `SHIPPING` or `CANCELLED`; and `SHIPPING` to `COMPLETED`. `COMPLETED` and `CANCELLED` are terminal.
-- **FR-ORD-002 Payment-proof review**: Bank-transfer proof MUST begin unverified as `UPLOADED`; admin MUST be able to view it privately and mark it `ACCEPTED` or `REJECTED`; rejection MAY retain an internal note; and customers MUST see a simple proof state. The exact proof states are `NOT_REQUIRED`, `UPLOADED`, `ACCEPTED`, and `REJECTED`. A customer MAY replace a rejected proof for their own bank-transfer order; successful ownership/readiness validation and atomic relinking MUST produce the explicit transition `REJECTED -> UPLOADED`, make the replacement available for renewed admin review, and MUST NOT change order status automatically.
+- **FR-ORD-002 Payment-proof review**: Bank-transfer proof MUST begin unverified as `UPLOADED`; admin MUST be able to view it privately and mark it `ACCEPTED` or `REJECTED`; rejection MAY retain an internal note; and customers MUST see a simple proof state. The exact proof states are `NOT_REQUIRED`, `UPLOADED`, `ACCEPTED`, and `REJECTED`. A customer MAY replace a rejected proof for their own bank-transfer order; successful ownership/readiness validation and atomic relinking MUST produce `REJECTED -> UPLOADED`, preserve the superseded revision and its review immutably, make the replacement available for renewed admin review, and MUST NOT change order status automatically.
 - **FR-ORD-003 Customer order history**: Customers MUST view only their own order summaries, each showing order code, creation time, total, payment method, and current status.
 - **FR-ORD-004 Order detail**: Customer detail MUST show order code, created date, current status, product lines, selected variants, captured quantity and unit price, subtotal, shipping fee, total, recipient/delivery information, payment method, and proof state.
 - **FR-ORD-005 Order status history**: Every successful admin status change MUST atomically record order ID, previous status, new status, admin ID, optional note, and timestamp.
@@ -145,10 +145,12 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 - **FR-ADM-ORD-001 Order list**: Admin order listing MUST use pagination; search order code, customer email, customer name, or phone; filter by exact order status and payment method; and sort newest first by default.
 - **FR-ADM-ORD-002 Order detail actions**: Admin MUST be able to inspect customer/delivery data, item lines and totals, view private proof for transfer orders, update status, add an internal status note, and accept or reject proof. After customer replacement, admin review MUST target the newly linked `UPLOADED` proof.
 - **FR-ADM-ORD-003 Safe updates**: Status controls MUST disable while saving, prevent duplicate submissions, show server-confirmed success, and restore the previous visible state on failure.
-- **FR-ORDER-001 Trusted ownership**: Every customer list/detail and rejected-proof replacement request MUST be scoped by authenticated customer identity. Replacement MUST accept only an asset owned by that customer, private payment-proof category, completely stored, and not linked to another order. Every admin order/proof action MUST verify `ADMIN` on the server.
+- **FR-ORD-X-001 Trusted ownership**: Every customer list/detail and rejected-proof replacement request MUST be scoped by authenticated customer identity. Replacement MUST accept only an asset owned by that customer, private payment-proof category, completely stored, and not linked to another order. Every admin order/proof action MUST verify `ADMIN` on the server.
 - **SEC-005 Price trust boundary**: The server MUST never trust product price, shipping fee, subtotal, or total supplied by the browser; current trusted catalog and setting values determine persisted amounts.
-- **FR-ORDER-002 Transaction consistency**: Order, item snapshots, proof link, and initial status history MUST commit atomically or not at all. Money MUST be integer VND; timestamps MUST be stored in UTC and displayed in Vietnamese local time.
-- **FR-ORDER-003 Nonblocking analytics**: Order creation MUST attempt required analytics but an analytics write failure MUST NOT block or roll back an otherwise successful order.
+- **FR-ORD-X-002 Transaction consistency**: Order, item snapshots, initial proof revision, and initial status history MUST commit atomically or not at all. Money MUST be integer VND; timestamps MUST be stored in UTC and displayed in Vietnamese local time.
+- **FR-ORD-X-003 Nonblocking analytics**: Order creation MUST attempt required analytics but an analytics write failure MUST NOT block or roll back an otherwise successful order.
+- **FR-ORD-X-004 Immutable proof revisions**: Every submitted proof linked to an order MUST remain an immutable revision for at least the lifetime of that order. Exactly one revision is active. Replacement MUST atomically mark the prior active revision superseded and make the new owned asset the active `UPLOADED` revision; superseded assets are historical order links, never orphan-cleanup candidates, and cannot be normally deleted.
+- **FR-ORD-X-005 Proof review record**: Each accept or reject decision MUST create an immutable review containing order ID, proof revision ID, admin actor, result (`ACCEPTED` or `REJECTED`), optional note, and timestamp. A new revision has no review until an admin decides it. Concurrent or failed replacement MUST preserve the old active revision; an unlinked failed new asset remains temporary and cleanup-eligible under Feature 005.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -156,7 +158,9 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 - **Order Item**: A product/variant line belonging to one order, retaining product and optional variant IDs plus immutable name, unit-price, quantity, and line-total snapshots.
 - **Order Status History**: An immutable record of initial state or an admin transition, including true previous/new statuses, actor, optional internal note, and time.
 - **Order Submission Identity**: A customer-scoped record of one logical creation attempt, its request consistency, processing outcome, and any existing successful order result.
-- **Image Asset Reference**: A private proof reference supplied and governed by Feature 005; the order authority verifies uploader ownership, category, readiness, and link state.
+- **Payment Proof Revision**: An immutable order-owned link to one private Image Asset, with revision identity, submission time, active/superseded state, and superseding revision when applicable. Exactly one revision per bank-transfer order is active.
+- **Payment Proof Review**: An immutable admin decision for one proof revision, retaining actor, `ACCEPTED`/`REJECTED` result, optional note, and decision time.
+- **Image Asset Reference**: A private proof asset supplied and governed by Feature 005; the order authority verifies uploader ownership, category, readiness, and link state before creating a revision.
 
 ## Success Criteria *(mandatory)*
 
@@ -171,6 +175,8 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 - **SC-007**: Proof review uses only the four exact proof states; every valid rejected-proof replacement produces `REJECTED -> UPLOADED`, relinks only an eligible customer-owned asset, and changes zero order statuses implicitly.
 - **SC-008**: An analytics-write failure leaves a committed order successful and retrievable in every isolation scenario.
 - **SC-009**: Invalid cross-owner, wrong-category, incomplete, already-linked, or wrong-state replacement attempts change zero proof references and zero proof/order statuses.
+- **SC-010**: Every successful replacement retains the prior proof/review as immutable history, leaves exactly one active revision, and protects all order-linked revisions from normal deletion for the order lifetime.
+- **SC-011**: Failed or losing concurrent replacements preserve the prior active revision; any unlinked new asset remains identifiable as temporary and cleanup-eligible rather than becoming an untracked orphan.
 
 ## Assumptions and Dependencies
 
@@ -184,6 +190,26 @@ A customer whose bank-transfer proof was rejected uploads a replacement for that
 
 ## Traceability
 
-| Source IDs covered | Ownership | Dependencies |
+| Normative ID | Source clause or design extension | Story / measurable verification |
 |---|---|---|
-| `FR-CHK-005`–`FR-CHK-008`; `FR-ORD-001`–`FR-ORD-006`; `FR-ADM-ORD-001`–`FR-ADM-ORD-003`; `SEC-005`; order data sections 8.7–8.9; order creation/customer/admin acceptance criteria 12.3, 12.6, 12.7 | This spec solely owns trusted order calculation and persistence, price trust boundary, idempotency, ownership-protected history/detail, status rules/history, proof review and rejected-proof replacement/relink state, and admin order behavior. | Features 001/002 provide identity/catalog/settings. Feature 003 owns presentation. Feature 005 owns storage access/cleanup. Feature 007 owns analytics. Feature 008 verifies integration. |
+| `FR-CHK-005` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
+| `FR-CHK-006` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
+| `FR-CHK-007` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
+| `FR-CHK-008` | Source 6.4 / checkout design | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-001` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-002` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-003` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-004` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-005` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-006` | Source 6.5 / order design | Stories 1–6; SC-001–SC-011 |
+| `FR-ADM-ORD-001` | Source 6.9 | Stories 1–6; SC-001–SC-011 |
+| `FR-ADM-ORD-002` | Source 6.9 | Stories 1–6; SC-001–SC-011 |
+| `FR-ADM-ORD-003` | Source 6.9 | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-X-001` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
+| `SEC-005` | Source security section 10 | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-X-002` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-X-003` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-X-004` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
+| `FR-ORD-X-005` | Approved design or deterministic extension described by this requirement | Stories 1–6; SC-001–SC-011 |
+
+Every normative ID is mapped above; dependencies in Assumptions and Dependencies define cross-spec consumers without transferring ownership.
