@@ -1,0 +1,167 @@
+# Feature Specification: Order Persistence and Management
+
+**Feature Branch**: `004-order-management`
+
+**Created**: 2026-07-30
+
+**Status**: Draft
+
+**Input**: Trusted transactional order creation, customer-owned order history, admin processing, exact statuses, payment-proof review, and immutable history.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Create Exactly One Trusted Order (Priority: P1)
+
+A signed-in customer submits cart identities and checkout choices. The order authority loads current catalog and settings data, validates availability and proof, calculates integer-VND totals, and persists exactly one complete order with item snapshots and initial history.
+
+**Why this priority**: A trustworthy, real order is the MVP's central business outcome.
+
+**Independent Test**: Submit a valid order request with browser totals intentionally altered, then verify one transactionally complete order, trusted totals, snapshots, unique code, initial status/history, and repeat behavior under duplicate submissions.
+
+**Acceptance Scenarios**:
+
+1. **Given** a signed-in customer has valid available products in the cart, **When** checkout is submitted successfully, **Then** exactly one order and its order items are persisted, the server-calculated total is stored, an order code is returned, and the cart is cleared.
+2. **Given** browser-supplied prices or fees differ from current catalog and settings, **When** the order is created, **Then** stored subtotal, shipping fee, and total use current trusted values.
+3. **Given** the same customer submission identity is repeated by clicks or network retries, **When** processing completes, **Then** at most one order exists and a completed retry resolves to the same successful order result.
+4. **Given** bank transfer is selected without a valid owned uploaded proof, **When** submission is processed, **Then** no order is created and the proof requirement is explained.
+5. **Given** cash on delivery is selected, **When** order creation succeeds, **Then** proof state is `NOT_REQUIRED`; a valid bank-transfer proof begins as `UPLOADED`.
+
+---
+
+### User Story 2 - Recover Cleanly from Failed Creation (Priority: P1)
+
+If validation, availability, proof linking, or persistence fails, no partial order is reported, the client can retry, and any unlinked uploaded proof is cleaned immediately or explicitly made eligible for cleanup.
+
+**Why this priority**: Failure consistency prevents ghost orders, lost carts, and orphaned private files.
+
+**Independent Test**: Inject a failure at each persistence stage and verify rollback, stable error results, no success response, retry behavior, and cleanup handoff.
+
+**Acceptance Scenarios**:
+
+1. **Given** the server rejects order creation, **When** the error is returned, **Then** the cart and checkout form remain available and the success page is not displayed.
+2. **Given** order persistence fails after some writes begin, **When** the operation ends, **Then** no partial order, item set, proof link, or status history is committed.
+3. **Given** a proof was uploaded but cannot be linked because order creation fails, **When** cleanup is evaluated, **Then** it is removed immediately or marked as unlinked and eligible for cleanup.
+4. **Given** a prior logical attempt failed without creating an order, **When** retry is permitted, **Then** the customer can retry without risking an unreported duplicate.
+
+---
+
+### User Story 3 - Customer Reviews Own Orders (Priority: P1)
+
+A customer views summaries and details for orders owned by their account only, including captured products and variants, totals, delivery, payment, proof state, current exact status, and Vietnamese-local display time.
+
+**Why this priority**: Customers need trustworthy post-purchase confirmation and progress without seeing anyone else's data.
+
+**Independent Test**: Create orders for two customers and verify each list/detail scope, required fields, snapshots after catalog edits, and denial when an order ID is changed to another customer's.
+
+**Acceptance Scenarios**:
+
+1. **Given** two customers have orders, **When** either requests their history, **Then** only orders belonging to that signed-in account are returned.
+2. **Given** a customer changes an order identifier to another customer's order, **When** detail is requested, **Then** access is denied without exposing the order.
+3. **Given** a product is later edited or deactivated, **When** an earlier order is viewed, **Then** captured product name, variant name, unit price, quantity, and line total remain readable.
+4. **Given** a customer opens order detail, **When** it loads, **Then** all required order, item, delivery, payment, proof, total, and current-status fields are shown.
+
+---
+
+### User Story 4 - Admin Finds and Processes Orders (Priority: P2)
+
+An admin pages, searches, filters, and inspects all orders, reviews private transfer proof, changes an order through allowed statuses with an optional internal note, and receives server-confirmed feedback.
+
+**Why this priority**: The shop team must be able to operate fulfillment and resolve payment proof.
+
+**Independent Test**: As admin, locate representative orders using every search/filter dimension, inspect one, perform valid and invalid status transitions, and verify atomic history and customer-visible state.
+
+**Acceptance Scenarios**:
+
+1. **Given** many orders, **When** the admin list loads, **Then** it is paginated, newest first by default, searchable by order code/customer email/customer name/phone, and filterable by order status and payment method.
+2. **Given** an admin changes an order status, **When** the update succeeds, **Then** the order status and a status-history record are persisted and the customer sees the new state.
+3. **Given** status saving is in progress, **When** the admin activates the control again, **Then** duplicate updates are prevented.
+4. **Given** a status save fails, **When** the error appears, **Then** the prior visible state is restored and retry is available.
+5. **Given** a customer calls an admin order operation directly, **When** authorization is evaluated, **Then** access is denied.
+
+---
+
+### User Story 5 - Admin Reviews Transfer Proof (Priority: P2)
+
+For a bank-transfer order, an admin privately views the linked proof and marks it accepted or rejected, with an optional internal rejection note, while the customer sees a simple proof state separate from order status.
+
+**Why this priority**: Manual transfer review replaces automated bank verification, which is outside scope.
+
+**Independent Test**: Review an uploaded proof as admin, accept and reject in separate fixtures, verify state/history behavior and customer display, and verify customers cannot retrieve another customer's proof.
+
+**Acceptance Scenarios**:
+
+1. **Given** a bank-transfer order has an `UPLOADED` proof, **When** an admin accepts it, **Then** proof state becomes `ACCEPTED` without implicitly changing the order status.
+2. **Given** an admin rejects an uploaded proof, **When** an optional internal note is supplied, **Then** state becomes `REJECTED`, the note is retained for administration, and the customer sees the simple rejected state.
+3. **Given** a cash-on-delivery order, **When** detail is viewed, **Then** proof state remains `NOT_REQUIRED` and proof-review actions are unavailable.
+4. **Given** a non-admin requests private proof content, **When** access is evaluated, **Then** the content is not returned.
+
+### Edge Cases
+
+- An order code collision is resolved without committing duplicate or partial orders.
+- A product, variant, delivery method, or proof changes between client validation and trusted calculation; the current trusted state wins and an actionable error is returned when invalid.
+- A submitted variant does not belong to the submitted product; creation is rejected.
+- Quantity below 1, above the current product maximum, or producing an invalid amount is rejected.
+- An idempotency key reused by another customer or for materially different input cannot expose or overwrite the first result.
+- An attempt already in progress returns a retry/conflict outcome instead of starting a second transaction.
+- Concurrent admin status changes allow only a valid current-state transition; each committed transition records the true previous state.
+- `COMPLETED` and `CANCELLED` are terminal; no later ordinary transition is accepted.
+- Orders and order-linked proofs cannot be physically deleted through normal admin actions.
+- Analytics failure after a committed order never converts the order result to failure.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-CHK-005 Server-side order calculation**: At submission, the order authority MUST load current products and variants, reject inactive or invalid selections, use trusted catalog prices rather than browser prices, calculate subtotal, derive shipping fee from the selected configured delivery method, calculate final total, validate proof requirements and ownership, and generate a unique human-readable order code.
+- **FR-CHK-006 Idempotent submission**: Repeated clicks, retries, and slow-network replays MUST NOT create duplicate orders. Duplicate protection MUST be authoritative and customer-scoped; a repeated completed logical submission MUST resolve to the existing successful result.
+- **FR-CHK-007 Successful order**: Successful creation MUST commit the order, all order-item snapshots, applicable proof link, and initial status/history as one complete result; save the initial status; attempt an `order_created` analytics event; and return an order code and server-calculated summary so Feature 003 can clear the cart and show success.
+- **FR-CHK-008 Failed order**: Failed creation MUST return a clear retryable or corrective error, MUST NOT report success or clear client state, and MUST cause an uploaded orphan proof to be removed immediately or marked for cleanup through Feature 005.
+- **FR-ORD-001 Order statuses**: The only MVP order statuses are `PENDING_CONFIRMATION`, `CONFIRMED`, `PREPARING`, `SHIPPING`, `COMPLETED`, and `CANCELLED`. Initial status MUST be `PENDING_CONFIRMATION`. Allowed transitions are `PENDING_CONFIRMATION` to `CONFIRMED` or `CANCELLED`; `CONFIRMED` to `PREPARING` or `CANCELLED`; `PREPARING` to `SHIPPING` or `CANCELLED`; and `SHIPPING` to `COMPLETED`. `COMPLETED` and `CANCELLED` are terminal.
+- **FR-ORD-002 Payment-proof review**: Bank-transfer proof MUST begin unverified as `UPLOADED`; admin MUST be able to view it privately and mark it `ACCEPTED` or `REJECTED`; rejection MAY retain an internal note; and customers MUST see a simple proof state. The exact proof states are `NOT_REQUIRED`, `UPLOADED`, `ACCEPTED`, and `REJECTED`.
+- **FR-ORD-003 Customer order history**: Customers MUST view only their own order summaries, each showing order code, creation time, total, payment method, and current status.
+- **FR-ORD-004 Order detail**: Customer detail MUST show order code, created date, current status, product lines, selected variants, captured quantity and unit price, subtotal, shipping fee, total, recipient/delivery information, payment method, and proof state.
+- **FR-ORD-005 Order status history**: Every successful admin status change MUST atomically record order ID, previous status, new status, admin ID, optional note, and timestamp.
+- **FR-ORD-006 Order deletion**: Orders MUST NOT be physically deleted through the MVP admin UI. Test orders are handled outside ordinary UI deletion by cancellation or controlled test marking.
+- **FR-ADM-ORD-001 Order list**: Admin order listing MUST use pagination; search order code, customer email, customer name, or phone; filter by exact order status and payment method; and sort newest first by default.
+- **FR-ADM-ORD-002 Order detail actions**: Admin MUST be able to inspect customer/delivery data, item lines and totals, view private proof for transfer orders, update status, add an internal status note, and accept or reject proof.
+- **FR-ADM-ORD-003 Safe updates**: Status controls MUST disable while saving, prevent duplicate submissions, show server-confirmed success, and restore the previous visible state on failure.
+- **FR-ORDER-001 Trusted ownership**: Every customer list/detail request MUST be scoped by authenticated customer identity. Every admin order/proof action MUST verify `ADMIN` on the server.
+- **FR-ORDER-002 Transaction consistency**: Order, item snapshots, proof link, and initial status history MUST commit atomically or not at all. Money MUST be integer VND; timestamps MUST be stored in UTC and displayed in Vietnamese local time.
+- **FR-ORDER-003 Nonblocking analytics**: Order creation MUST attempt required analytics but an analytics write failure MUST NOT block or roll back an otherwise successful order.
+
+### Key Entities *(include if feature involves data)*
+
+- **Order**: A customer-owned purchase with unique human-readable code, recipient/delivery/payment fields, exact order and proof statuses, optional proof reference, integer-VND subtotal/shipping/total, and lifecycle times.
+- **Order Item**: A product/variant line belonging to one order, retaining product and optional variant IDs plus immutable name, unit-price, quantity, and line-total snapshots.
+- **Order Status History**: An immutable record of initial state or an admin transition, including true previous/new statuses, actor, optional internal note, and time.
+- **Order Submission Identity**: A customer-scoped record of one logical creation attempt, its request consistency, processing outcome, and any existing successful order result.
+- **Image Asset Reference**: A private proof reference supplied and governed by Feature 005; the order authority verifies uploader ownership, category, readiness, and link state.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: For every valid checkout fixture, exactly one order, all expected item snapshots, one initial status-history record, and any required proof link commit together.
+- **SC-002**: Altering any browser price, subtotal, shipping fee, or total changes zero persisted monetary values; 100% use trusted current catalog/settings data.
+- **SC-003**: Ten rapid duplicate submissions and representative network replays for one logical attempt produce exactly one order and one stable successful result.
+- **SC-004**: Injected failures at each transaction stage leave zero partial orders, items, proof links, or initial histories.
+- **SC-005**: Cross-customer order list/detail access and non-admin order/proof administration are denied in 100% of authorization tests.
+- **SC-006**: 100% of status fixtures use only the six exact statuses, begin at `PENDING_CONFIRMATION`, reject invalid/terminal transitions, and create one history record per successful change.
+- **SC-007**: Proof review uses only the four exact proof states and never changes order status implicitly.
+- **SC-008**: An analytics-write failure leaves a committed order successful and retrievable in every isolation scenario.
+
+## Assumptions and Dependencies
+
+- Feature 001 provides authenticated user/admin identity, server authorization guards, shared validation/error contracts, central settings, and database foundations.
+- Feature 002 provides current products, variants, activity, quantity maximums, integer-VND prices, and supports the reference checks used for safe product deletion.
+- Feature 003 owns browser cart/checkout presentation, generates and retains a logical submission identity, preserves failure state, clears only on this feature's confirmed success, and displays the returned summary.
+- Feature 005 owns private proof upload, authorized retrieval, deletion, and cleanup. This feature owns validation of proof relevance/ownership and atomic linking to an order.
+- Feature 007 owns analytics persistence and summaries; order writes call it as best effort only.
+- Feature 008 verifies integrated duplicate prevention, recovery UX, end-to-end ownership/security, and deployment behavior without duplicating this order authority.
+- The externally mandated persistent production store is Neon PostgreSQL; transactional semantics and constraints must also be testable with a PostgreSQL-compatible local integration environment.
+
+## Traceability
+
+| Source IDs covered | Ownership | Dependencies |
+|---|---|---|
+| `FR-CHK-005`–`FR-CHK-008`; `FR-ORD-001`–`FR-ORD-006`; `FR-ADM-ORD-001`–`FR-ADM-ORD-003`; order data sections 8.7–8.9; order creation/customer/admin acceptance criteria 12.3, 12.6, 12.7 | This spec solely owns trusted order calculation and persistence, idempotency, ownership-protected history/detail, status rules/history, proof review state, and admin order behavior. | Features 001/002 provide identity/catalog/settings. Feature 003 owns presentation. Feature 005 owns storage access/cleanup. Feature 007 owns analytics. Feature 008 verifies integration. |
