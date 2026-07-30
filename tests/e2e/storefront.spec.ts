@@ -12,7 +12,14 @@ async function addProductAndOpenCheckout(page: Page) {
   await page.goto("/products/no-dan-len", { waitUntil: "domcontentloaded" });
   await page.getByRole("radio", { name: "Hồng Dâu Tây", exact: true }).check();
   await page.getByRole("button", { name: "Thêm vào giỏ" }).click();
-  await page.getByRole("link", { name: "Giỏ hàng" }).click();
+  await expect(page.getByRole("button", { name: "Đã thêm ✓" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText(
+    "Đã thêm Nơ đan len – Hồng Dâu Tây vào giỏ.",
+  );
+  await expect(
+    page.getByRole("link", { name: "Giỏ hàng, 1 sản phẩm" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Giỏ hàng, 1 sản phẩm" }).click();
   await expect(
     page.getByRole("heading", { level: 2, name: "Nơ đan len" }),
   ).toBeVisible();

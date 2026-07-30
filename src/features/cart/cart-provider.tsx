@@ -14,7 +14,6 @@ import { trackEvent } from "@/features/analytics/client";
 type CartContextValue = {
   state: CartState;
   hydrated: boolean;
-  notice: string;
   add(item: CartItem): void;
   setQuantity(identity: string, quantity: number): void;
   remove(identity: string): void;
@@ -25,7 +24,6 @@ export const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reduceCart, emptyCart);
   const [hydrated, setHydrated] = useState(false);
-  const [notice, setNotice] = useState("");
   useEffect(() => {
     const timer = window.setTimeout(() => {
       dispatch({
@@ -43,10 +41,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       hydrated,
-      notice,
       add(item) {
         dispatch({ type: "add", item });
-        setNotice(`${item.display.name} đã được thêm vào giỏ.`);
         trackEvent("add_to_cart", {
           productId: item.productId,
           quantity: item.quantity,
@@ -71,16 +67,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: "clear" });
       },
     }),
-    [state, hydrated, notice],
+    [state, hydrated],
   );
-  return (
-    <CartContext.Provider value={value}>
-      {children}
-      <span className="sr-only" aria-live="polite">
-        {notice}
-      </span>
-    </CartContext.Provider>
-  );
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export { cartIdentity };

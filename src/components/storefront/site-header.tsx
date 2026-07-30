@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CartLink } from "./cart-link";
 
 export function SiteHeader() {
   return (
@@ -17,7 +18,7 @@ export function SiteHeader() {
           <Link href="/shop">Cửa hàng</Link>
           <Link href="/#faq">FAQ</Link>
           <Link href="/#contact">Liên hệ</Link>
-          <Link href="/cart">Giỏ hàng</Link>
+          <CartLink />
           <Link href="/account">Tài khoản</Link>
         </nav>
       </div>
