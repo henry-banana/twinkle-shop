@@ -150,20 +150,31 @@ describe("ChatbotMatcher", () => {
     ["mua hàng", /chọn sản phẩm.*thêm vào giỏ.*thanh toán/i],
     ["đặt hàng", /chọn sản phẩm.*thêm vào giỏ.*thanh toán/i],
     ["muốn mua", /chọn sản phẩm.*thêm vào giỏ.*thanh toán/i],
+    ["ship mấy ngày", /thời gian giao.*khu vực/i],
+    ["ship nhiêu", /phí nội thành.*ngoại thành/i],
     ["giao tỉnh", /nội thành.*ngoại thành|ngoại thành.*tỉnh/i],
     ["chuyển khoản", /chọn chuyển khoản.*thông tin ngân hàng/i],
     ["đơn sao rồi", /Tài khoản.*Đơn hàng/i],
+    ["đơn đâu", /Tài khoản.*Đơn hàng/i],
     ["xem đơn", /Tài khoản.*Đơn hàng/i],
+    ["sửa đơn", /mã đơn.*nội dung cần đổi/i],
     ["đổi đơn", /mã đơn.*nội dung cần đổi/i],
+    ["hủy", /khả năng hủy.*bắt đầu làm/i],
+    ["hủy sao", /khả năng hủy.*bắt đầu làm/i],
+    ["còn hàng", /Có sẵn.*Làm theo yêu cầu.*Tạm hết hàng/i],
+    ["còn không", /Có sẵn.*Làm theo yêu cầu.*Tạm hết hàng/i],
     ["hết rồi", /lịch có hàng lại/i],
     ["mẫu riêng", /theo yêu cầu.*Liên hệ/i],
     ["làm riêng", /theo yêu cầu.*Liên hệ/i],
     ["custom", /theo yêu cầu.*Liên hệ/i],
     ["đổi màu", /màu len/i],
+    ["size riêng", /kích thước.*từng mẫu/i],
     ["nhiêu tiền", /giá cơ bản/i],
     ["đổi trả", /chưa nên tự gửi hàng/i],
     ["liên hệ", /Liên hệ.*Nhắn qua Instagram/i],
     ["cần tài khoản", /cần tài khoản.*thanh toán/i],
+    ["chất liệu", /chất liệu.*từng mẫu/i],
+    ["giặt sao", /vệ sinh nhẹ.*phơi ngang/i],
   ])("matches unambiguous customer shorthand: %s", async (question, answer) => {
     const result = await new ChatbotMatcher(db).query({
       question,
@@ -179,7 +190,7 @@ describe("ChatbotMatcher", () => {
     ["giao sao", /giao|phí|vận chuyển/i],
     ["ship sao", /giao|phí|vận chuyển/i],
     ["trả tiền", /thanh toán|COD|chuyển khoản/i],
-    ["trả sao", /thanh toán|COD|chuyển khoản/i],
+    ["trả sao", /thanh toán|COD|chuyển khoản|đổi hoặc trả/i],
     ["thanh toán", /thanh toán|COD|chuyển khoản/i],
     ["bao lâu", /giao hàng|theo yêu cầu|hết hàng/i],
     ["bị lỗi", /bị lỗi|gặp lỗi/i],
@@ -195,7 +206,9 @@ describe("ChatbotMatcher", () => {
       expect(result.answer).toMatch(/có thể mang vài ý|bạn muốn hỏi/i);
       expect(result.suggestions.length).toBeGreaterThanOrEqual(2);
       expect(
-        result.suggestions.every((suggestion) => relevantChoice.test(suggestion)),
+        result.suggestions.every((suggestion) =>
+          relevantChoice.test(suggestion),
+        ),
       ).toBe(true);
     },
   );
@@ -208,15 +221,19 @@ describe("ChatbotMatcher", () => {
     "mưa rồi",
     "không được khỏe",
     "bao lâu thì tốt nghiệp",
-  ])("keeps unrelated phrases outside the shop domain: %s", async (question) => {
-    const result = await new ChatbotMatcher(db).query({
-      question,
-      sessionId: crypto.randomUUID(),
-    });
+    "giá trị tình bạn",
+  ])(
+    "keeps unrelated phrases outside the shop domain: %s",
+    async (question) => {
+      const result = await new ChatbotMatcher(db).query({
+        question,
+        sessionId: crypto.randomUUID(),
+      });
 
-    expect(result.result).toBe("FALLBACK");
-    expect(result.suggestions).toEqual([]);
-  });
+      expect(result.result).toBe("FALLBACK");
+      expect(result.suggestions).toEqual([]);
+    },
+  );
   it("does not treat a coincidental purchase word as an ordering question", async () => {
     const result = await new ChatbotMatcher(db).query({
       question: "mua vui thôi",
@@ -224,6 +241,8 @@ describe("ChatbotMatcher", () => {
     });
 
     expect(result.result).toBe("FALLBACK");
+    expect(result.suggestions).toEqual([]);
+    expect(result.answer).toMatch(/chưa tìm thấy câu trả lời phù hợp/i);
   });
   it("asks a useful follow-up when a short question is ambiguous", async () => {
     const result = await new ChatbotMatcher(db).query({

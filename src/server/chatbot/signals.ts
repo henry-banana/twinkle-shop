@@ -42,7 +42,7 @@ const conceptPatterns: ReadonlyArray<readonly [string, RegExp]> = [
   ["color", /\b(doi mau|mau khac|mau rieng)\b/],
   ["size", /\b(size|kich thuoc|so do)\b/],
   ["price", /\b(gia|nhieu tien|bao nhieu tien)\b/],
-  ["returns", /\b(doi tra|tra hang|doi hang|tra lai)\b/],
+  ["returns", /\b(doi tra|tra hang|doi hang|tra lai|tra sao)\b/],
   ["contact", /\b(lien he|nhan shop|gap nhan vien)\b/],
   ["account", /\b(tai khoan|dang ky|dang nhap)\b/],
   ["error", /\b(bi loi|gap loi|khong duoc|hong)\b/],
@@ -55,23 +55,44 @@ const conceptPatterns: ReadonlyArray<readonly [string, RegExp]> = [
 const exactDomainPhrases = new Set([
   "bao lau",
   "bi loi",
+  "chat lieu",
+  "con hang",
+  "con khong",
   "dat sao",
+  "don dau",
   "giao hang",
   "giao sao",
+  "giat sao",
+  "gia",
+  "gia bao nhieu",
+  "huy",
+  "huy sao",
+  "lam sao mua",
+  "minh muon mua",
+  "mua",
+  "mua kieu gi",
   "mua o dau",
+  "mua sao",
+  "muon mua",
   "ship",
+  "ship may ngay",
+  "ship nhieu",
   "ship sao",
+  "size rieng",
+  "sua don",
   "thanh toan",
   "thanh toan kieu gi",
   "tra sao",
   "tra tien",
+  "tui muon mua",
+  "toi muon mua",
 ]);
 
 export function hasShopDomainEvidence(value: string) {
   const normalized = normalizeQuestion(value);
   if (exactDomainPhrases.has(normalized.unaccented)) return true;
   if (
-    /\b(shop|twinkle|instagram|cod|mua|đơn hàng|mã đơn|giỏ hàng|sản phẩm|đồ len|len|giao hàng|vận chuyển|thanh toán|chuyển khoản|tài khoản|đăng ký|đăng nhập|giá)\b/.test(
+    /\b(shop|twinkle|instagram|cod|mua (hàng|sản phẩm|đồ|quà|mẫu)|đơn hàng|mã đơn|giỏ hàng|sản phẩm|đồ len|len|giao hàng|vận chuyển|thanh toán|chuyển khoản|tài khoản|đăng ký|đăng nhập|giá (sản phẩm|mẫu|đồ|bao nhiêu)|bao nhiêu tiền)\b/.test(
       normalized.normalized,
     )
   )
