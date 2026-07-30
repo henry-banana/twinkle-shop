@@ -9,6 +9,13 @@ export async function getCurrentUser(
   db: AuthDatabase,
 ): Promise<PublicUser | undefined> {
   const token = readSessionToken(request);
+  return getCurrentUserByToken(token, db);
+}
+
+export async function getCurrentUserByToken(
+  token: string | undefined,
+  db: AuthDatabase,
+): Promise<PublicUser | undefined> {
   if (!token) return undefined;
   const session = await new SessionRepository(db).findValidSession(
     hashSessionToken(token),
