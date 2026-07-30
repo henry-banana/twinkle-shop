@@ -10,7 +10,7 @@ function uniqueEmail(label: string) {
 
 async function addProductAndOpenCheckout(page: Page) {
   await page.goto("/products/no-dan-len", { waitUntil: "domcontentloaded" });
-  await page.getByLabel("Hồng Dâu Tây").check();
+  await page.getByRole("radio", { name: "Hồng Dâu Tây", exact: true }).check();
   await page.getByRole("button", { name: "Thêm vào giỏ" }).click();
   await page.getByRole("link", { name: "Giỏ hàng" }).click();
   await expect(
@@ -64,7 +64,7 @@ test("customer can browse, add a variant, register, and place a COD order", asyn
     (cookie) => cookie.name === "twinkle_session",
   );
   expect(sessionCookie).toBeDefined();
-  expect(sessionCookie?.secure).toBe(false);
+  expect(sessionCookie?.secure).toBe(process.env.E2E_PRODUCTION === "1");
   await placeCodOrder(page);
 });
 
@@ -173,7 +173,7 @@ test("admin can place an order, create a product, and confirm the order", async 
   await page.getByLabel("Mật khẩu").fill("e2e-admin-password");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.waitForURL(/\/products\/no-dan-len/);
-  await page.getByLabel("Hồng Dâu Tây").check();
+  await page.getByRole("radio", { name: "Hồng Dâu Tây", exact: true }).check();
   await page.getByRole("button", { name: "Thêm vào giỏ" }).click();
   await page.goto("/checkout");
   const code = await placeCodOrder(page);

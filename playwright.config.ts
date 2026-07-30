@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const production = process.env.E2E_PRODUCTION === "1";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   use: {
@@ -13,7 +15,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run db:seed && npm run dev",
+    command: production ? "npm run start" : "npm run db:seed && npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     env: {
