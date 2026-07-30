@@ -1,0 +1,9 @@
+import type { PgliteAppDatabase } from "@/db/client";
+import { apiSuccess } from "@/lib/contracts/api";
+import { getCurrentUser } from "@/server/auth/current-user";
+import { errorResponse, json, readJson } from "@/server/auth/http";
+import { OrderService } from "./service";
+
+export async function handleOrders(request: Request, db: PgliteAppDatabase) { try { const actor = await getCurrentUser(request, db); const service = new OrderService(db); if (request.method === "GET") return json(apiSuccess({ orders: await service.listMine(actor) })); const result = await service.create(actor, await readJson(request)); return json(apiSuccess(result), result.replayed ? 200 : 201); } catch (error) { return errorResponse(error); } }
+export async function handleOrderDetail(request: Request, db: PgliteAppDatabase, code: string) { try { return json(apiSuccess({ order: await new OrderService(db).getMine(await getCurrentUser(request, db), code) })); } catch (error) { return errorResponse(error); } }
+export async function handleAdminOrders(request: Request, db: PgliteAppDatabase, id?: string) { try { const actor = await getCurrentUser(request, db); const service = new OrderService(db); if (!id) return json(apiSuccess({ orders: await service.listAdmin(actor) })); const body = await readJson(request) as { status?: unknown }; return json(apiSuccess({ order: await service.updateStatus(actor, id, body.status) })); } catch (error) { return errorResponse(error); } }

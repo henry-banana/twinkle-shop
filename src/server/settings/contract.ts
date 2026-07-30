@@ -59,4 +59,5 @@ export const checkoutSettingKeys = [
   "bank_account_holder",
   "bank_transfer_instructions",
   "bank_transfer_qr",
+  "maximum_image_upload_bytes",
 ] as const;

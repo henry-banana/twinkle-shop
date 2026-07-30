@@ -7,6 +7,8 @@ import { SESSION_COOKIE_NAME } from "@/server/auth/cookies";
 import { getCurrentUserByToken, requireAdmin } from "@/server/auth/current-user";
 import { ProductRepository } from "@/server/products/repository";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminProductsPage() {
   const db = await getDatabase();
   const user = await getCurrentUserByToken((await cookies()).get(SESSION_COOKIE_NAME)?.value, db);
