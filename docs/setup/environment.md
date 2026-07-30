@@ -1,0 +1,45 @@
+# Environment setup
+
+Twinkle Heart uses PGlite and local file storage by default on a developer machine.
+Production uses Neon PostgreSQL and Google Drive. Production configuration never falls
+back to local adapters.
+
+## Local setup
+
+1. Copy `.env.example` to `.env.local`.
+2. Generate `AUTH_SECRET`:
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+3. Keep `DATABASE_ADAPTER=pglite` and `STORAGE_ADAPTER=local`.
+4. Run `npm run db:migrate`, `npm run db:seed`, then `npm run dev`.
+
+`.env.local`, `.local/`, and `.pglite/` are gitignored. Never prefix a secret with
+`NEXT_PUBLIC_`; variables with that prefix are included in browser bundles.
+
+## Production variables
+
+Set these in Vercel Project Settings for Production and Preview as appropriate:
+
+- `NODE_ENV=production`
+- `NEXT_PUBLIC_APP_URL`
+- `AUTH_SECRET`
+- `DATABASE_ADAPTER=neon`
+- `DATABASE_URL`
+- `STORAGE_ADAPTER=google-drive`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_REFRESH_TOKEN`
+- `GOOGLE_PRODUCT_IMAGE_FOLDER_ID`
+- `GOOGLE_PAYMENT_PROOF_FOLDER_ID`
+- `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` only while running the initial seed
+
+Store real values only in `.env.local` and Vercel Environment Variables. Rotate a
+credential at its provider, replace it in Vercel, and redeploy. Revoke old Google OAuth
+tokens after rotation.
+
+Application validation fails explicitly when a production adapter or required
+credential is missing. Diagnostics name the missing variable category without printing
+its value.
