@@ -1,50 +1,140 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: template to 1.0.0
+- Modified principles: None; initial ratification
+- Added principles:
+  - Server Trust Boundary
+  - Domain Isolation
+  - Test-First Delivery
+  - Migration Safety
+  - Secret Safety
+  - Small Owned Changes
+  - Observable Recovery
+- Added sections:
+  - Engineering Constraints
+  - Development Workflow and Quality Gates
+  - Governance
+- Removed sections: None
+- Templates requiring updates:
+  - .specify/templates/plan-template.md: no update required; Constitution Check is already present
+  - .specify/templates/spec-template.md: no update required; requirements and acceptance scenarios are already present
+  - .specify/templates/tasks-template.md: no update required; testing and dependency guidance are already present
+- Follow-up actions: None
+-->
+# Twinkle Heart MVP Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Server Trust Boundary
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+All browser-supplied prices, roles, ownership claims, totals, file metadata, and state
+transitions MUST be treated as untrusted input. Every server entry point MUST validate
+its input with Zod and MUST perform authorization on the server before reading or
+mutating protected resources. The server MUST derive authoritative prices, totals,
+ownership, permitted transitions, and stored file metadata from trusted server-side
+sources; client assertions MUST NOT override them.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Domain Isolation
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Pages and components MUST depend on domain services rather than provider SDKs or
+provider-specific data shapes. Domain services MUST depend only on repository or
+storage interfaces. Provider adapters MUST implement those interfaces at the system
+boundary and MUST NOT leak imports, types, configuration, or behavior into pages or
+components. Reviews MUST reject dependency direction violations.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Test-First Delivery
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Every domain rule MUST begin with a failing Vitest unit or integration test that
+demonstrates the intended behavior before implementation begins. Contributors MUST
+then follow a red-green-refactor cycle and retain the test as regression coverage.
+Every feature MUST end with acceptance tests traceable to its acceptance criteria,
+and core customer and operator journeys MUST be exercised with Playwright.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Migration Safety
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+All database schema changes MUST use generated Drizzle migrations. Each migration
+MUST be reviewed, repeatable from a clean database, and applied in production rather
+than replaced by manual schema edits or direct pushes. Order history and products
+referenced by historical records MUST never be destructively removed; retirement
+MUST use archival, soft deletion, or another history-preserving approach. A migration
+MUST include a verified rollback or forward-recovery procedure before approval.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Secret Safety
+
+Real secrets MUST NOT enter git history, client bundles, logs, fixtures, examples, or
+documentation. Server-only configuration MUST remain server-only, and logs MUST redact
+credentials and sensitive tokens. Production startup MUST validate required secrets
+and provider configuration and MUST fail fast when either is missing or invalid;
+production MUST NOT silently fall back to local, mock, or in-memory adapters.
+
+### VI. Small Owned Changes
+
+Each subagent MUST own a small, explicit set of paths for one defined change and MUST
+not edit outside that ownership without reassignment. Shared contracts, schemas,
+migrations, configuration, and lockfiles MUST have a named integration owner who
+coordinates and merges changes. Overlapping ownership MUST be resolved before work
+begins, and handoffs MUST identify changed contracts and verification performed.
+
+### VII. Observable Recovery
+
+Loading, empty, error, retry, and submitting states MUST be designed, implemented, and
+verified wherever the corresponding operation can occur; these states are part of the
+definition of done. Failures MUST provide actionable feedback and a safe recovery path
+without duplicate commerce actions. Analytics and telemetry failures MUST be isolated
+and MUST never block, alter, or fail core commerce journeys.
+
+## Engineering Constraints
+
+The trust boundary and dependency rules apply to every runtime path, including server
+actions, route handlers, background work, uploads, and administrative operations.
+Shared schemas and interfaces MUST express domain rules without provider-specific
+coupling. Data changes MUST preserve auditability and historical commerce records.
+Local development adapters MAY be used only when explicitly configured outside
+production and when they honor the same domain interfaces and validation contracts.
+
+Exceptions to a principle MUST be documented before implementation, limited in scope,
+assigned an owner and expiry condition, and approved through independent review. No
+exception MAY weaken server authorization, secret handling, historical order
+integrity, or production fail-fast behavior.
+
+## Development Workflow and Quality Gates
+
+Before a change is merged or its wave is closed, all of the following gates MUST pass:
+
+1. Formatting and lint checks complete without errors.
+2. Type checking completes without errors.
+3. Relevant Vitest unit and integration tests pass, including evidence that new domain
+   rules were introduced test-first.
+4. Acceptance tests map explicitly to the feature's acceptance criteria, and relevant
+   Playwright core-journey tests pass.
+5. An independent reviewer verifies the change against this constitution, its stated
+   requirements, dependency boundaries, security assumptions, and migration impact.
+6. Documentation, examples, operational guidance, and decision records affected by
+   the change are updated in the same wave.
+
+A failed or skipped gate MUST block wave closure unless an approved, documented
+exception satisfies the exception rules above. The integration owner MUST confirm
+acceptance traceability, shared-file coordination, and final verification results
+before declaring a wave complete.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution is the highest project-level authority for engineering practice in
+Twinkle Heart MVP. Specifications, plans, tasks, reviews, and implementation decisions
+MUST comply with it. Every plan and every independent review MUST explicitly verify
+applicable principle compliance; reviewers MUST block non-compliant changes or require
+a documented exception.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Amendments MUST include a documented rationale, the semantic-version impact, approval
+by the project maintainers, and a migration plan whenever behavior or process changes.
+Constitution versions follow semantic versioning: MAJOR for incompatible governance or
+principle changes, MINOR for new principles or materially expanded obligations, and
+PATCH for clarifications that do not change obligations. The amendment MUST update the
+version and last-amended date, and all dependent templates and guidance MUST be checked
+for consistency before ratification.
+
+Compliance MUST be reviewed at each wave boundary. The independent review and
+integration-owner confirmation are required evidence; recurring violations MUST be
+resolved through corrective work or a formal amendment rather than accepted by custom.
+
+**Version**: 1.0.0 | **Ratified**: 2026-07-30 | **Last Amended**: 2026-07-30
