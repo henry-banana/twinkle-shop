@@ -7,7 +7,11 @@ import { recordAnalyticsEvent } from "@/server/analytics/writer";
 import type { PublicUser } from "@/server/auth/user-repository";
 import { AuthError } from "@/server/auth/service";
 import { ProductRepository } from "@/server/products/repository";
-import { isProductReferenceQuestion, signalCoverage } from "./signals";
+import {
+  hasShopDomainEvidence,
+  isProductReferenceQuestion,
+  signalCoverage,
+} from "./signals";
 
 const clarification = {
   answer: "Bạn muốn hỏi cách mua hàng, công dụng sản phẩm hay đặt làm riêng?",
@@ -67,6 +71,7 @@ export class ChatbotMatcher {
       throw new Error("Phiên trò chuyện không hợp lệ.");
     const repository = new ChatbotRepository(this.db);
     const normalized = normalizeQuestion(input.question);
+    const hasDomainEvidence = hasShopDomainEvidence(input.question);
     const settings = await new SettingsService(this.db).getChatbotSettings();
     let contextualProductId: string | undefined;
     let result:
@@ -144,6 +149,7 @@ export class ChatbotMatcher {
           (a, b) =>
             b.score - a.score ||
             b.components.semantic - a.components.semantic ||
+            b.components.baseScore - a.components.baseScore ||
             b.entry.priority - a.entry.priority ||
             b.components.canonical - a.components.canonical ||
             a.entry.id.localeCompare(b.entry.id),
@@ -158,9 +164,31 @@ export class ChatbotMatcher {
         (best?.components.semantic ?? 0) - (runnerUp?.components.semantic ?? 0);
       const matched =
         Boolean(best && best.score >= settings.matchThreshold) &&
-        (!semanticOnly || semanticMargin >= 0.1);
+        (!semanticOnly || (hasDomainEvidence && semanticMargin >= 0.1));
+      const clarificationSuggestions = matched
+        ? []
+        : [
+            ...new Set(
+              ranked
+                .filter(
+                  (candidate) =>
+                    candidate.components.semantic >=
+                    Math.max(0.5, (best?.components.semantic ?? 0) - 0.25),
+                )
+                .map((candidate) => candidate.entry.canonicalQuestion),
+            ),
+          ].slice(0, 3);
+      const hasRecognizedAmbiguity =
+        !matched &&
+        hasDomainEvidence &&
+        (best?.components.semantic ?? 0) >= 0.5 &&
+        clarificationSuggestions.length >= 2;
       result = {
-        answer: matched ? best.entry.answer : settings.fallbackResponse,
+        answer: matched
+          ? best.entry.answer
+          : hasRecognizedAmbiguity
+            ? "Câu hỏi này có thể mang vài ý. Bạn muốn hỏi nội dung nào dưới đây?"
+            : settings.fallbackResponse,
         result: matched ? "MATCHED" : "FALLBACK",
         knowledgeId: matched ? best.entry.id : null,
         score: matched ? best.score : null,
@@ -169,7 +197,7 @@ export class ChatbotMatcher {
               best.entry.relatedProductIds,
             )
           : [],
-        suggestions: [],
+        suggestions: hasRecognizedAmbiguity ? clarificationSuggestions : [],
       };
     }
     const queryId = crypto.randomUUID();

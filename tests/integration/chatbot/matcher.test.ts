@@ -146,6 +146,77 @@ describe("ChatbotMatcher", () => {
     expect(result.result).toBe("MATCHED");
     expect(result.answer).toMatch(/chọn sản phẩm.*thêm vào giỏ.*thanh toán/i);
   });
+  it.each([
+    ["mua hàng", /chọn sản phẩm.*thêm vào giỏ.*thanh toán/i],
+    ["đặt hàng", /chọn sản phẩm.*thêm vào giỏ.*thanh toán/i],
+    ["muốn mua", /chọn sản phẩm.*thêm vào giỏ.*thanh toán/i],
+    ["giao tỉnh", /nội thành.*ngoại thành|ngoại thành.*tỉnh/i],
+    ["chuyển khoản", /chọn chuyển khoản.*thông tin ngân hàng/i],
+    ["đơn sao rồi", /Tài khoản.*Đơn hàng/i],
+    ["xem đơn", /Tài khoản.*Đơn hàng/i],
+    ["đổi đơn", /mã đơn.*nội dung cần đổi/i],
+    ["hết rồi", /lịch có hàng lại/i],
+    ["mẫu riêng", /theo yêu cầu.*Liên hệ/i],
+    ["làm riêng", /theo yêu cầu.*Liên hệ/i],
+    ["custom", /theo yêu cầu.*Liên hệ/i],
+    ["đổi màu", /màu len/i],
+    ["nhiêu tiền", /giá cơ bản/i],
+    ["đổi trả", /chưa nên tự gửi hàng/i],
+    ["liên hệ", /Liên hệ.*Nhắn qua Instagram/i],
+    ["cần tài khoản", /cần tài khoản.*thanh toán/i],
+  ])("matches unambiguous customer shorthand: %s", async (question, answer) => {
+    const result = await new ChatbotMatcher(db).query({
+      question,
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result.result).toBe("MATCHED");
+    expect(result.answer).toMatch(answer);
+  });
+  it.each([
+    ["ship", /giao|phí|vận chuyển/i],
+    ["giao hàng", /giao|phí|vận chuyển/i],
+    ["giao sao", /giao|phí|vận chuyển/i],
+    ["ship sao", /giao|phí|vận chuyển/i],
+    ["trả tiền", /thanh toán|COD|chuyển khoản/i],
+    ["trả sao", /thanh toán|COD|chuyển khoản/i],
+    ["thanh toán", /thanh toán|COD|chuyển khoản/i],
+    ["bao lâu", /giao hàng|theo yêu cầu|hết hàng/i],
+    ["bị lỗi", /bị lỗi|gặp lỗi/i],
+  ])(
+    "offers relevant choices for ambiguous shorthand: %s",
+    async (question, relevantChoice) => {
+      const result = await new ChatbotMatcher(db).query({
+        question,
+        sessionId: crypto.randomUUID(),
+      });
+
+      expect(result.result).toBe("FALLBACK");
+      expect(result.answer).toMatch(/có thể mang vài ý|bạn muốn hỏi/i);
+      expect(result.suggestions.length).toBeGreaterThanOrEqual(2);
+      expect(
+        result.suggestions.every((suggestion) => relevantChoice.test(suggestion)),
+      ).toBe(true);
+    },
+  );
+  it.each([
+    "liên hệ hóa học",
+    "xem đơn xin việc",
+    "đổi màu màn hình máy tính",
+    "đổi trả lời",
+    "gia đình tôi",
+    "mưa rồi",
+    "không được khỏe",
+    "bao lâu thì tốt nghiệp",
+  ])("keeps unrelated phrases outside the shop domain: %s", async (question) => {
+    const result = await new ChatbotMatcher(db).query({
+      question,
+      sessionId: crypto.randomUUID(),
+    });
+
+    expect(result.result).toBe("FALLBACK");
+    expect(result.suggestions).toEqual([]);
+  });
   it("does not treat a coincidental purchase word as an ordering question", async () => {
     const result = await new ChatbotMatcher(db).query({
       question: "mua vui thôi",
@@ -172,36 +243,39 @@ describe("ChatbotMatcher", () => {
       ]),
     );
   });
-  it("uses the current product page to resolve a product-reference question", async () => {
-    const [category] = await db
-      .insert(productCategories)
-      .values({ name: "Nơ", slug: `bows-${crypto.randomUUID()}` })
-      .returning();
-    const [product] = await db
-      .insert(products)
-      .values({
-        categoryId: category.id,
-        name: "Nơ thử nghiệm",
-        slug: "no-thu-nghiem",
-        description: "Phụ kiện trang trí cho túi và balo.",
-        basePrice: 35_000,
-      })
-      .returning();
+  it.each(["cái này làm gì", "dùng làm gì", "dùng sao"])(
+    "uses the current product page to resolve shorthand: %s",
+    async (question) => {
+      const [category] = await db
+        .insert(productCategories)
+        .values({ name: "Nơ", slug: `bows-${crypto.randomUUID()}` })
+        .returning();
+      const [product] = await db
+        .insert(products)
+        .values({
+          categoryId: category.id,
+          name: "Nơ thử nghiệm",
+          slug: "no-thu-nghiem",
+          description: "Phụ kiện trang trí cho túi và balo.",
+          basePrice: 35_000,
+        })
+        .returning();
 
-    const result = await new ChatbotMatcher(db).query({
-      question: "cái này làm gì",
-      pagePath: "/products/no-thu-nghiem",
-      sessionId: crypto.randomUUID(),
-    });
+      const result = await new ChatbotMatcher(db).query({
+        question,
+        pagePath: "/products/no-thu-nghiem",
+        sessionId: crypto.randomUUID(),
+      });
 
-    expect(result).toMatchObject({
-      result: "MATCHED",
-      knowledgeId: null,
-      relatedProductIds: [product.id],
-    });
-    expect(result.answer).toContain("Nơ thử nghiệm");
-    expect(result.answer).toContain("Phụ kiện trang trí cho túi và balo.");
-  });
+      expect(result).toMatchObject({
+        result: "MATCHED",
+        knowledgeId: null,
+        relatedProductIds: [product.id],
+      });
+      expect(result.answer).toContain("Nơ thử nghiệm");
+      expect(result.answer).toContain("Phụ kiện trang trí cho túi và balo.");
+    },
+  );
   it.each([
     [
       "bên mình ship về tỉnh xa được chứ",
@@ -229,6 +303,7 @@ describe("ChatbotMatcher", () => {
       sessionId: crypto.randomUUID(),
     });
     expect(result.result).toBe("FALLBACK");
+    expect(result.suggestions).toEqual([]);
   });
   it("scores every active entry instead of applying an inexact shortlist", async () => {
     await db.delete(chatbotKnowledge);

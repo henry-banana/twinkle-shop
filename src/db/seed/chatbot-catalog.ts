@@ -7,6 +7,7 @@ type ChatbotSeedSpec = {
   priority: number;
   baseQuestions?: string[];
   alternatives?: string[];
+  exactPhrases?: string[];
 };
 
 const specs: ChatbotSeedSpec[] = [
@@ -118,6 +119,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "contact",
     canonicalQuestion: "Mình liên hệ trực tiếp với shop bằng cách nào?",
+    exactPhrases: ["liên hệ"],
     keywords: ["liên hệ trực tiếp", "nói chuyện với shop", "gặp nhân viên"],
     answer:
       "Bạn mở mục Liên hệ ở cuối trang chủ và chọn “Nhắn qua Instagram” để trao đổi trực tiếp với Twinkle Heart.",
@@ -256,6 +258,7 @@ const specs: ChatbotSeedSpec[] = [
       "ship về tỉnh",
       "phạm vi vận chuyển",
     ],
+    exactPhrases: ["giao tỉnh"],
     answer:
       "Shop hỗ trợ giao nội thành và ngoại thành/tỉnh. Bạn nhập thông tin nhận hàng khi thanh toán để chọn phương án phù hợp.",
     category: "Giao hàng",
@@ -358,6 +361,7 @@ const specs: ChatbotSeedSpec[] = [
       "chuyển khoản ngân hàng",
       "thông tin ngân hàng",
     ],
+    exactPhrases: ["chuyển khoản"],
     answer:
       "Chọn Chuyển khoản khi thanh toán. Thông tin ngân hàng và hướng dẫn hiện hành sẽ hiển thị ngay tại bước đó.",
     category: "Thanh toán",
@@ -408,6 +412,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "order-how-to",
     canonicalQuestion: "Mình đặt một sản phẩm như thế nào?",
+    exactPhrases: ["mua", "mua hàng", "muốn mua", "đặt hàng"],
     keywords: ["cách đặt hàng", "hướng dẫn mua hàng", "tạo đơn hàng"],
     answer:
       "Chọn sản phẩm và mẫu, thêm vào giỏ, mở giỏ hàng rồi tiếp tục thanh toán. Nếu chưa có tài khoản, bạn đăng ký ngay trong luồng này.",
@@ -442,6 +447,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "order-status",
     canonicalQuestion: "Mình xem trạng thái đơn hàng ở đâu?",
+    exactPhrases: ["đơn sao rồi", "xem đơn"],
     keywords: ["trạng thái đơn hàng", "tiến độ đơn", "kiểm tra đơn hàng"],
     answer:
       "Đăng nhập rồi mở Tài khoản → Đơn hàng để xem các đơn và trạng thái hiện tại.",
@@ -465,6 +471,7 @@ const specs: ChatbotSeedSpec[] = [
       "đổi số điện thoại",
       "thay đổi đơn hàng",
     ],
+    exactPhrases: ["đổi đơn"],
     answer:
       "Bạn hãy nhắn Instagram sớm nhất có thể, kèm mã đơn và nội dung cần đổi. Shop sẽ kiểm tra theo trạng thái xử lý thực tế.",
     category: "Đơn hàng",
@@ -503,7 +510,8 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "account-required",
     canonicalQuestion: "Mua hàng có cần đăng ký tài khoản không?",
-    keywords: ["cần tài khoản", "đăng ký để mua", "mua không đăng nhập"],
+    exactPhrases: ["cần tài khoản"],
+    keywords: ["đăng ký để mua", "mua không đăng nhập"],
     answer:
       "Bạn cần tài khoản để hoàn tất thanh toán và xem lại đơn. Đăng ký xong là tài khoản được sử dụng ngay, không cần xác nhận email.",
     category: "Tài khoản",
@@ -537,6 +545,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "product-restock",
     canonicalQuestion: "Sản phẩm hết hàng khi nào có lại?",
+    exactPhrases: ["hết rồi"],
     keywords: ["khi nào có hàng lại", "báo khi restock", "mở bán lại"],
     answer:
       "Lịch có hàng lại tùy từng mẫu. Bạn nhắn Instagram kèm tên sản phẩm để shop kiểm tra hoặc tư vấn mẫu gần giống.",
@@ -554,6 +563,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "product-custom",
     canonicalQuestion: "Shop có nhận làm sản phẩm theo yêu cầu không?",
+    exactPhrases: ["custom", "làm riêng", "mẫu riêng"],
     keywords: ["làm theo yêu cầu", "đặt mẫu riêng", "thiết kế riêng"],
     answer:
       "Một số sản phẩm nhận làm theo yêu cầu. Bạn xem trạng thái trên trang sản phẩm rồi dùng mục Liên hệ để trao đổi mẫu riêng.",
@@ -571,6 +581,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "product-custom-color",
     canonicalQuestion: "Mình có thể đổi màu sản phẩm không?",
+    exactPhrases: ["đổi màu"],
     keywords: ["đổi màu sản phẩm", "đặt màu riêng", "chọn màu khác"],
     answer:
       "Với sản phẩm làm theo yêu cầu, bạn có thể nhắn Instagram để kiểm tra màu len và chốt lựa chọn trước khi shop bắt đầu làm.",
@@ -665,6 +676,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "product-price",
     canonicalQuestion: "Giá sản phẩm được hiển thị ở đâu?",
+    exactPhrases: ["giá", "nhiêu tiền"],
     keywords: ["giá sản phẩm", "sản phẩm bao nhiêu", "xem giá bán"],
     answer:
       "Giá cơ bản hiển thị trên danh sách và trang chi tiết. Nếu mẫu có giá riêng, mức giá tương ứng sẽ hiện khi bạn chọn mẫu.",
@@ -733,6 +745,7 @@ const specs: ChatbotSeedSpec[] = [
   {
     intentKey: "returns-exchanges",
     canonicalQuestion: "Mình muốn đổi hoặc trả sản phẩm thì làm sao?",
+    exactPhrases: ["đổi trả"],
     keywords: ["đổi trả sản phẩm", "yêu cầu đổi hàng", "trả lại hàng"],
     answer:
       "Bạn chưa nên tự gửi hàng về. Hãy nhắn Instagram kèm mã đơn, lý do và ảnh sản phẩm để shop kiểm tra hướng xử lý.",
@@ -813,12 +826,14 @@ const wrappers = [
 ];
 
 export const chatbotSeedEntries = specs.map(
-  ({ baseQuestions, alternatives, ...entry }) => ({
+  ({ baseQuestions, alternatives, exactPhrases, ...entry }) => ({
     ...entry,
-    alternatives:
-      alternatives ??
-      baseQuestions!.flatMap((question) =>
-        wrappers.map((wrap) => wrap(question)),
-      ),
+    alternatives: [
+      ...(alternatives ??
+        baseQuestions!.flatMap((question) =>
+          wrappers.map((wrap) => wrap(question)),
+        )),
+      ...(exactPhrases ?? []),
+    ],
   }),
 );

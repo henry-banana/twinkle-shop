@@ -29,9 +29,8 @@ the initial seed or credential rotation.
 
 ## Production variables
 
-Set these in Vercel Project Settings for Production and Preview as appropriate:
+Set these in Vercel Project Settings for Production. Preview must use separate Neon and Google Drive resources; never copy production credentials to unreviewed preview deployments. Vercel sets `NODE_ENV=production` and its `VERCEL` system variable; do not add them manually:
 
-- `NODE_ENV=production`
 - `NEXT_PUBLIC_APP_URL`
 - `AUTH_SECRET`
 - `DATABASE_ADAPTER=neon`
@@ -42,7 +41,8 @@ Set these in Vercel Project Settings for Production and Preview as appropriate:
 - `GOOGLE_REFRESH_TOKEN`
 - `GOOGLE_PRODUCT_IMAGE_FOLDER_ID`
 - `GOOGLE_PAYMENT_PROOF_FOLDER_ID`
-- `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` only while running the initial seed
+
+Use `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` only in the protected environment that runs the initial seed. Do not store them in Vercel because the application does not need them at runtime.
 
 Store real values only in `.env.local` and Vercel Environment Variables. Rotate a
 credential at its provider, replace it in Vercel, and redeploy. Revoke old Google OAuth
