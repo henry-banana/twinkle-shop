@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { ZodError } from "zod";
 
 import type { PgliteAppDatabase } from "@/db/client";
-import { productCategories, products, productVariants } from "@/db/schema";
+import { products, productVariants } from "@/db/schema";
 import { productInputSchema, type ProductInput } from "@/lib/validation/product";
 import { requireAdmin } from "@/server/auth/current-user";
 import { AuthError } from "@/server/auth/service";

@@ -1,14 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import Home from "@/app/page";
+import { SiteHeader } from "@/components/storefront/site-header";
 
 describe("home page", () => {
-  it("shows the Twinkle Heart heading", () => {
-    render(<Home />);
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Twinkle Heart" }),
-    ).toBeInTheDocument();
+  it("exposes the Twinkle Heart identity and main navigation", () => {
+    render(<SiteHeader />);
+    expect(screen.getByRole("link", { name: /Twinkle Heart/ })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Cửa hàng" })).toBeInTheDocument();
   });
 });

@@ -3,6 +3,8 @@ import { neon } from "@neondatabase/serverless";
 import { drizzle as neonDrizzle } from "drizzle-orm/neon-http";
 import { drizzle as pgliteDrizzle } from "drizzle-orm/pglite";
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 
 import { parseServerEnv } from "@/lib/env/schema";
 
@@ -40,7 +42,9 @@ export async function getDatabase(): Promise<AppDatabase> {
     return db;
   }
 
-  const client = new PGlite(".pglite/twinkle-heart");
+  const databasePath = ".pglite/twinkle-heart";
+  mkdirSync(dirname(databasePath), { recursive: true });
+  const client = new PGlite(databasePath);
   const db = createPgliteDatabase(client);
   await migratePglite(db, { migrationsFolder });
   localDatabase = { db, client };
