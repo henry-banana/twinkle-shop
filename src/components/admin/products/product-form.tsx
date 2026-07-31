@@ -1,9 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import type { ProductCategory, ProductVariant } from "@/db/schema";
 import { ProductImageManager } from "./product-image-manager";
+
+/** Convert tiếng Việt có dấu → slug ascii */
+function toSlug(text: string, suffix: string): string {
+  const base = text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/đ/g, "d").replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/[\s]+/g, "-")
+    .replace(/-+/g, "-");
+  return base ? `${base}-${suffix}` : "";
+}
+
+/** Tạo suffix 4 ký tự hex ngẫu nhiên, cố định trong suốt lifetime của form */
+function makeSlugSuffix(): string {
+  return Math.floor(Math.random() * 0xffff).toString(16).padStart(4, "0");
+}
 
 type VariantDraft = Pick<
   ProductVariant,
@@ -42,6 +61,9 @@ export function ProductForm({
   const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [slug, setSlug] = useState(product?.slug ?? "");
+  const slugEditedManually = useRef(!!product); // edit mode: kông ghi đè slug
+  const slugSuffix = useRef(makeSlugSuffix()); // cố định trong lifetime của form
   const [uploadProgress, setUploadProgress] = useState<
     Array<{ name: string; status: "uploading" | "done" | "error" }>
   >([]);
@@ -155,16 +177,32 @@ export function ProductForm({
           name="name"
           required
           defaultValue={product?.name}
+          onChange={(e) => {
+              if (!slugEditedManually.current) {
+                setSlug(toSlug(e.target.value, slugSuffix.current));
+              }
+            }}
         />
       </label>
       <label>
-        <span className="form-label">Slug</span>
+        <span className="form-label">
+          Slug
+          {!product && (
+            <span className="ml-2 text-xs font-normal text-stone-400">
+              (tự điền từ tên, có thể sửa thủ công)
+            </span>
+          )}
+        </span>
         <input
           className="form-input"
           name="slug"
           required
           pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-          defaultValue={product?.slug}
+          value={slug}
+          onChange={(e) => {
+            slugEditedManually.current = true;
+            setSlug(e.target.value);
+          }}
         />
       </label>
       <label>
